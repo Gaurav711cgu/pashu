@@ -215,6 +215,47 @@
     route(14);
   }
   try {
+    const renderRoleNav = () => {
+      all('nav.fixed, footer.fixed').forEach(n => { if (n.id !== 'pm-bottom-nav') n.remove(); });
+      document.getElementById('pm-bottom-nav')?.remove();
+      const mainEl = $('main');
+      if (mainEl) mainEl.style.paddingBottom = '5.5rem';
+      const items = page >= 29 ? [
+        { p: 29, label: 'Home', svg: '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>' },
+        { p: 30, label: 'Vets', svg: '<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>' },
+        { p: 33, label: 'Clinics', svg: '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm1 10h-2v-2H9V8h2V6h2v2h2v2h-2v2z"/>' },
+        { p: 34, label: 'Users', svg: '<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/>' },
+        { p: 36, label: 'Exports', svg: '<path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>' },
+      ] : page >= 23 ? [
+        { p: 23, label: 'Cases', svg: '<path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>' },
+        { p: 24, label: 'Route', svg: '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>' },
+        { p: 27, label: 'Alert', svg: '<path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>' },
+        { href: '/stitch/ai-hub.html', label: 'AI Hub', svg: '<path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/>' },
+      ] : [
+        { p: 5, label: 'Home', svg: '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>' },
+        { action: () => newReport(), p: 6, label: 'Report', svg: '<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/>' },
+        { p: 14, label: 'Cases', svg: '<path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>' },
+        { p: 16, label: 'Herd', svg: '<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>' },
+        { p: 18, label: 'Doctor', svg: '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm1 10h-2v-2H9V8h2V6h2v2h2v2h-2v2z"/>' },
+      ];
+      const nav = document.createElement('nav');
+      nav.id = 'pm-bottom-nav';
+      nav.className = 'fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur border-t border-outline-variant/20 pb-safe';
+      const row = document.createElement('div');
+      row.className = 'max-w-xl mx-auto grid ' + (items.length === 4 ? 'grid-cols-4' : 'grid-cols-5') + ' h-16';
+      items.forEach(it => {
+        const active = it.p === page || (it.p === 6 && page >= 6 && page <= 11);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex flex-col items-center justify-center gap-0.5 text-[11px] ' + (active ? 'text-primary font-bold' : 'text-on-surface-variant font-medium');
+        btn.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${it.svg}</svg><span>${it.label}</span>`;
+        btn.onclick = () => it.action ? it.action() : it.href ? (location.href = it.href) : route(it.p);
+        row.append(btn);
+      });
+      nav.append(row);
+      document.body.append(nav);
+    };
+    renderRoleNav();
     if (page >= 5 && page <= 22) {
       all('header span.uppercase, main .font-label-code, main .font-label-code-sm').forEach(el => {
         if (!el.closest('button') && !el.closest('label') && !el.id) el.hidden = true;
@@ -1158,14 +1199,6 @@
         link.href=url;link.download=type+'.csv';link.click();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
-    }
-    if (page >= 23 && page <= 28 && !document.getElementById('ai-hub-pill')) {
-      const pill = document.createElement('a');
-      pill.id = 'ai-hub-pill';
-      pill.href = '/stitch/ai-hub.html';
-      pill.className = 'fixed bottom-20 right-4 z-40 px-3.5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold shadow-lg flex items-center gap-1.5';
-      pill.innerHTML = '<span class="material-symbols-outlined text-[16px]">auto_awesome</span> AI Hub';
-      document.body.appendChild(pill);
     }
   } catch (error) {
     replace('Page unavailable',card('Try again', '<p>'+E(error.message)+'</p>')+jump('Return to dashboard',page>=29?29:page>=23?23:5), { keepBlocks: 0 });
