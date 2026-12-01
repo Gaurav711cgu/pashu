@@ -485,7 +485,26 @@
     }
     if(page===13){
       const pending=read(outbox(),[],localStorage);
-      hydrateStitch(pending.length?'Saved on this phone':'Outbox',card('Awaiting sync',E(pending.length)+' reports. '+button('Sync now','sync'))+jump('My cases',14)+jump('Home',5));action('sync',sync);
+      const badge = document.querySelector('.bg-secondary-fixed span:last-child');
+      if (badge) badge.textContent = pending.length ? `Waiting to Sync · ${pending.length} Queued` : 'All Reports Synced · 0 Queued';
+      const h2 = document.querySelector('h2');
+      if (h2) h2.textContent = pending.length ? 'Saved on this Phone' : 'Outbox Empty';
+      const infoP = document.querySelector('section p.leading-snug');
+      if (infoP) infoP.textContent = pending.length
+        ? `${pending.length} report(s) preserved safely on this device. Tap Sync Now when connected to upload to the veterinary triage desk.`
+        : 'All reports have been uploaded to the veterinary triage desk.';
+      const first = pending[0];
+      const subj = document.querySelector('section:nth-of-type(2) .font-title-md.font-bold');
+      const tag = document.querySelector('section:nth-of-type(2) .font-label-code');
+      if (subj) subj.textContent = first ? `${label(first.animalType)} (${[first.village, first.district].filter(Boolean).join(', ') || 'Pending location'})` : 'No pending reports';
+      if (tag) tag.textContent = first ? (first.symptoms || []).map(label).slice(0, 3).join(', ') : 'SYNCED';
+      const syncBtn = $('#syncBtn');
+      if (syncBtn) {
+        syncBtn.disabled = !pending.length;
+        act(syncBtn, sync);
+      }
+      bind(/Go to My Cases/, () => route(14));
+      bind(/Return to Farmer Home/, () => route(5));
     }
     if(page===14){
       const {reports, offline}=await api('/reports').catch((error) => {
@@ -493,18 +512,98 @@
         return {reports:[], offline:true};
       });
       const pending=read(outbox(),[],localStorage);
-      hydrateStitch('My cases',card('Case status',button('All','all')+' '+button('Active','active')+' '+button('Resolved','resolved')+' '+jump('Outbox ('+pending.length+')',13))+'<div id="report-list"></div>'+button('Report sick animal','new'));
-      const render = key => {
-        const list = $('#report-list');
-        if (offline) list.textContent = 'Reconnect to view submitted cases. Unsent reports are in the outbox.';
-        else list.innerHTML = listCases(reports.filter(r=>key==='all'||(r.status==='resolved')===(key==='resolved')),15);
+      const retryBanner = document.querySelector('.bg-secondary-container');
+      if (retryBanner && !offline) retryBanner.hidden = true;
+      const activeReports = reports.filter(r => r.status !== 'resolved');
+      const resolvedReports = reports.filter(r => r.status === 'resolved');
+      const counts = { all: reports.length, active: activeReports.length, resolved: resolvedReports.length, outbox: pending.length };
+      all('.filter-btn').forEach(btn => {
+        const f = btn.dataset.filter;
+        const countEl = btn.querySelector('span:last-child');
+        if (countEl && f in counts) countEl.textContent = String(counts[f]);
+        act(btn, () => {
+          if (f === 'outbox') return route(13);
+          all('.filter-btn').forEach(b => {
+            b.classList.toggle('bg-primary', b === btn);
+            b.classList.toggle('text-on-primary', b === btn);
+            b.classList.toggle('bg-surface-container-high', b !== btn);
+          });
+          const actSec = $('#active-section');
+          const resSec = $('#resolved-section');
+          if (actSec) actSec.hidden = (f === 'resolved');
+          if (resSec) resSec.hidden = (f === 'active');
+        });
+      });
+
+      const fillSection = (sec, list, emptyMsg) => {
+        if (!sec) return;
+        const tpl = sec.querySelector('article');
+        sec.querySelectorAll('article').forEach(a => a.remove());
+        if (!tpl || !list.length) {
+          const p = document.createElement('p');
+          p.className = 'text-sm text-on-surface-variant bg-surface-container-lowest p-4 rounded-xl';
+          p.textContent = offline ? 'Reconnect to view submitted cases. Unsent reports are in the Outbox.' : emptyMsg;
+          sec.append(p);
+          return;
+        }
+        for (const r of list) {
+          const cardEl = tpl.cloneNode(true);
+          const metaTop = cardEl.querySelector('span.uppercase.font-semibold');
+          if (metaTop) metaTop.textContent = `${label(r.status)} · ${r.diseasePrediction || 'Provisional Triage'}`;
+          const h3 = cardEl.querySelector('h3');
+          if (h3) h3.textContent = `${label(r.animalType)} (${r.id})`;
+          const sub = h3?.nextElementSibling;
+          if (sub) sub.textContent = `${[r.village, r.district, r.state].filter(Boolean).join(', ') || 'Location recorded'} · ${day(r.reportedAt)}`;
+          const riskChip = cardEl.querySelector('.tracking-tight.shrink-0');
+          if (riskChip) riskChip.textContent = String(r.riskLevel || 'moderate').toUpperCase();
+          const vetName = cardEl.querySelector('.truncate.font-semibold');
+          if (vetName) vetName.textContent = r.assignedVetName ? `${r.assignedVetName} Assigned` : 'Awaiting Vet Review';
+          const vetSub = vetName?.closest('div')?.nextElementSibling;
+          if (vetSub) vetSub.textContent = r.confirmedDiagnosis ? `Diagnosis: ${r.confirmedDiagnosis}` : `Status: ${label(r.status)}`;
+          const sympLine = cardEl.querySelector('.line-clamp-2');
+          if (sympLine) sympLine.textContent = `Symptoms: ${(r.symptoms || []).map(label).join(', ')}${r.otherSymptomText ? ' · ' + r.otherSymptomText : ''}`;
+          const btn = cardEl.querySelector('button');
+          if (btn) act(btn, () => route(15, r.id));
+          sec.append(cardEl);
+        }
       };
-      for(const key of ['all','active','resolved'])action(key,()=>render(key));render('all');action('new',()=>newReport());
+      fillSection($('#active-section'), activeReports, 'No active cases. Tap Report Sick Animal if an animal needs help.');
+      fillSection($('#resolved-section'), resolvedReports, 'No resolved cases yet.');
     }
     if(page===16){
       const {animals}=await api('/animals');
-      hydrateStitch('My herd',jump('Add animal',17)+animals.map((a,i)=>card(a.animalName||a.animalType,summary([['Species',a.animalType],['Tag',a.pashuAadhaarTag],['Age',a.age]])+button('Report sickness','animal-'+i))).join('')+(animals.length?'':card('Herd registry','Add your first animal.')));
-      animals.forEach((a,i)=>action('animal-'+i,()=>newReport(a)));
+      bind(/Add Animal/i, () => route(17));
+      const listHost = document.querySelector('main > div > .flex.flex-col.gap-space-md') || document.querySelectorAll('main > div > div')[2];
+      const tpl = listHost?.firstElementChild?.cloneNode(true);
+      if (listHost && tpl) {
+        listHost.replaceChildren();
+        if (!animals.length) {
+          listHost.innerHTML = card('Herd registry', '<p class="text-sm text-on-surface-variant">Add your first animal to track vaccinations and report sickness in one tap.</p>' + jump('Add Animal', 17));
+        } else {
+          animals.forEach((a) => {
+            const c = tpl.cloneNode(true);
+            const h2 = c.querySelector('h2');
+            if (h2) h2.textContent = a.animalName || label(a.animalType);
+            const breed = h2?.nextElementSibling;
+            if (breed) breed.textContent = label(a.animalType);
+            const tagSpan = c.querySelector('.tracking-wider span:nth-child(2)');
+            if (tagSpan) tagSpan.textContent = a.pashuAadhaarTag || 'No tag';
+            const speciesBadge = c.querySelector('.rounded-tl');
+            if (speciesBadge) speciesBadge.textContent = String(a.animalType || '').toUpperCase();
+            const stats = c.querySelectorAll('.grid-cols-3 .text-label-action');
+            if (stats[0]) stats[0].textContent = a.age ? `${a.age} yrs` : '—';
+            if (stats[1]) stats[1].textContent = label(a.gender || '—');
+            if (stats[2]) stats[2].textContent = a.pregnancyStatus ? 'Pregnant' : 'Not Pregnant';
+            const vacLine = c.querySelector('strong')?.parentElement;
+            if (vacLine) vacLine.innerHTML = `<strong class="text-on-surface font-medium">Last Vaccination:</strong> ${E(a.lastVaccinationDate ? day(a.lastVaccinationDate) : 'Not recorded')}`;
+            c.querySelectorAll('button').forEach((b) => {
+              if (/Report Sickness/i.test(b.textContent)) act(b, () => newReport(a));
+              else if (/View History|Update Case/i.test(b.textContent)) act(b, () => route(14));
+            });
+            listHost.append(c);
+          });
+        }
+      }
     }
     if(page===17){
       const form=$('#add-animal-form'); let species, units='years';
