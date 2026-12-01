@@ -156,12 +156,65 @@
   const back={6:5,7:6,8:7,9:8,10:9,11:10,12:5,13:5,15:14,17:16,19:5,20:5,21:5,22:5,25:23,26:25,27:25,28:23};
   if(back[page])bind(/^arrow_back/,()=>route(back[page],page>=25?selectedId:null),'header button,main button,main a');
   if (page >= 5 && page <= 28) {
+    all('a[href="#"], a[href=""]').forEach(a => {
+      const txt = (a.textContent || a.getAttribute('aria-label') || '').trim();
+      if (/Farmer Profile|Profile/i.test(txt)) { a.setAttribute('href', stitchURL(16)); }
+      else if (/Report Sick Animal/i.test(txt)) { a.setAttribute('href', stitchURL(6)); a.onclick = (e) => { e.preventDefault(); newReport(); }; }
+      else if (/Nearest Dispensary|Find.*Vet|Doctor/i.test(txt)) { a.setAttribute('href', stitchURL(18)); }
+      else if (/1962/i.test(txt)) { a.setAttribute('href', 'tel:1962'); }
+      else if (a.querySelector('button')) { a.removeAttribute('href'); }
+    });
+    all('button').forEach(b => {
+      if (!b.onclick && !b.dataset.action && !(b.type === 'submit' && b.closest('form'))) {
+        const txt = (b.textContent || '').trim();
+        if (/Report Sick Animal/i.test(txt)) b.onclick = () => newReport();
+        else if (/Call 1962/i.test(txt)) b.onclick = () => { location.href = 'tel:1962'; };
+        else if (/^close$/i.test(txt)) b.onclick = () => { const m = b.closest('[role="dialog"], .fixed, section, div[id]'); if (m && m !== document.body) m.hidden = true; };
+      }
+    });
     all('header a, header button').forEach(el => {
       if (el.textContent && el.textContent.includes('1962')) {
         if (el.tagName === 'A') el.setAttribute('href', 'tel:1962');
         else el.onclick = () => { location.href = 'tel:1962'; };
       }
     });
+    const langOrder = ['en', 'or', 'hi'];
+    const langLabels = { en: 'EN', or: 'ଓଡ଼ିଆ', hi: 'हिन्दी' };
+    const uiDict = {
+      or: { Home: 'ମୂଳ ପୃଷ୍ଠା', Report: 'ଅଭିଯୋଗ', Cases: 'ମାମଲା', Herd: 'ଗୋରୁ', Doctor: 'ଡାକ୍ତର', 'Sick Animal': 'ରୋଗୀ ପଶୁ', 'Find Doctor': 'ଡାକ୍ତର ଖୋଜନ୍ତୁ', 'My Cases': 'ମୋ ମାମଲା', '1962 Help': '୧୯୬୨ ସହାୟତା', 'Care Advice': 'ଯତ୍ନ ପରାମର୍ଶ', Alerts: 'ସତର୍କତା', Listen: 'ଶୁଣନ୍ତୁ' },
+      hi: { Home: 'होम', Report: 'रिपोर्ट', Cases: 'मामले', Herd: 'पशु', Doctor: 'डॉक्टर', 'Sick Animal': 'बीमार पशु', 'Find Doctor': 'डॉक्टर खोजें', 'My Cases': 'मेरे मामले', '1962 Help': '1962 सहायता', 'Care Advice': 'देखभाल सलाह', Alerts: 'चेतावनी', Listen: 'सुनें' },
+    };
+    const applyUiLang = () => {
+      const cur = localStorage.getItem('pm_lang') || Auth.user?.language || 'en';
+      all('header button, header a').forEach(el => {
+        if (/OD\/EN|EN|ଓଡ଼ିଆ|हिन्दी/.test(el.textContent || '') && !el.id) {
+          el.id = 'pm-lang-toggle';
+        }
+      });
+      const langBtn = document.getElementById('pm-lang-toggle');
+      if (langBtn) {
+        langBtn.textContent = langLabels[cur] || 'OD/EN';
+        langBtn.onclick = (e) => {
+          e.preventDefault();
+          const curNow = localStorage.getItem('pm_lang') || Auth.user?.language || 'en';
+          const next = langOrder[(langOrder.indexOf(curNow) + 1) % langOrder.length];
+          localStorage.setItem('pm_lang', next);
+          if (Auth.user) { const u = { ...Auth.user, language: next }; Auth.user = u; }
+          langBtn.textContent = langLabels[next];
+          message('Language: ' + langLabels[next]);
+          location.reload();
+        };
+      }
+      const dict = uiDict[cur];
+      if (dict) {
+        all('#pm-bottom-nav span, #fh-report span, #fh-doctor span, #fh-cases span, #fh-help span, #fh-care span, #fh-alerts span').forEach(sp => {
+          const orig = sp.dataset.orig || sp.textContent.trim();
+          sp.dataset.orig = orig;
+          if (dict[orig]) sp.textContent = dict[orig];
+        });
+      }
+    };
+    setTimeout(applyUiLang, 0);
     const hdrRow = $('header > div') || $('header');
     if (hdrRow && !document.getElementById('pm-header-logout')) {
       const lo = document.createElement('button');
