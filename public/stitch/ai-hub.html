@@ -18,7 +18,7 @@
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <a id="backHomeLink" href="/stitch/1.html" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Back">
+        <a id="backHomeLink" href="/stitch/01.html" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Back">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
         <div>
@@ -58,7 +58,7 @@
       <div id="farmerPanel" class="p-4 sm:p-6 space-y-6">
         <div id="farmerAuthNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
           <span>Sign in as a <strong>Farmer</strong> to run live Herd Care AI, Symptom Triage, and Photo Pre-Screening.</span>
-          <a href="/stitch/1.html" class="px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white font-semibold">Sign In</a>
+          <a href="/stitch/01.html" class="px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white font-semibold">Sign In</a>
         </div>
 
         <!-- 1. Live Farmer Chat -->
@@ -111,7 +111,7 @@
       <div id="doctorPanel" class="hidden p-4 sm:p-6 space-y-5">
         <div id="doctorAuthNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
           <span>Sign in as a <strong>Verified Veterinarian</strong> (or Admin) to run live Outbreak Forecast &amp; Clinical Copilot tools.</span>
-          <a href="/stitch/1.html" class="px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white font-semibold">Vet Sign In</a>
+          <a href="/stitch/01.html" class="px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white font-semibold">Vet Sign In</a>
         </div>
 
         <div class="grid sm:grid-cols-2 gap-4">
@@ -203,7 +203,7 @@
     const backHomeLink = document.getElementById('backHomeLink');
     if (user?.role === 'farmer') {
       roleBadge.textContent = 'Farmer: ' + (user.name || 'Signed in');
-      backHomeLink.href = '/stitch/9.html';
+      backHomeLink.href = '/stitch/09.html';
     } else if (user?.role === 'vet') {
       roleBadge.textContent = 'Doctor: ' + (user.name || 'Signed in');
       backHomeLink.href = '/stitch/23.html';
