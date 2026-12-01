@@ -219,7 +219,7 @@
     }
     if(page===7){
       blocks[0].textContent='Step 2 of 6 · '+label(draft.animalType);
-      [blocks[3],blocks[4],blocks[6]].forEach(b=>b.remove());
+      [blocks[3],blocks[6]].forEach(b=>b.remove());
       const ids=['fever','limping','mouth_blisters','not_eating','breathing_problem','diarrhea','swelling_body','less_milk'];
       const checks=all('#symptoms-grid input');
       const notes=$('#symptom-notes'); notes.value=draft.otherSymptomText||'';
@@ -234,6 +234,41 @@
         x.onchange=()=>{x.closest('label').style.outline=x.checked?'2px solid #1b2559':''; saveSymptoms();};
       });
       notes.addEventListener('input', saveSymptoms);
+      const micNotice = blocks[4]?.querySelector('.bg-error-container');
+      if (micNotice) { micNotice.hidden = true; micNotice.style.display = 'none'; }
+      const micBtn = $('#dictate-toggle-btn');
+      if (micBtn) {
+        act(micBtn, async () => {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) throw new Error('Voice dictation is unavailable in this browser. Type your animal symptoms below.');
+          const langMap = { hi: 'hi-IN', or: 'or-IN', mr: 'mr-IN', en: 'en-IN' };
+          const rec = new SR();
+          rec.lang = langMap[Auth.user?.language] || 'en-IN';
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+          micBtn.textContent = 'Listening... Speak now';
+          const transcript = await new Promise((resolve, reject) => {
+            rec.onresult = (ev) => resolve(ev.results?.[0]?.[0]?.transcript || '');
+            rec.onerror = (ev) => reject(new Error(ev.error === 'not-allowed' ? 'Microphone permission denied. Enable mic access in browser settings.' : 'Could not hear speech. Please try again.'));
+            rec.start();
+          }).finally(() => { micBtn.textContent = 'Speak Symptoms (Odia / Hindi / English)'; });
+          if (!transcript.trim()) return;
+          notes.value = (notes.value.trim() ? notes.value.trim() + ' ' : '') + transcript.trim();
+          try {
+            const parsed = await api('/ai/voice-intake', { method: 'POST', body: { text: transcript, language: Auth.user?.language || 'en' } });
+            for (const sym of parsed.symptoms || []) {
+              const idx = ids.indexOf(sym);
+              if (idx >= 0 && checks[idx]) {
+                checks[idx].checked = true;
+                checks[idx].closest('label').style.outline = '2px solid #1b2559';
+              }
+            }
+            if (parsed.duration && !draft.duration) update({ duration: parsed.duration });
+          } catch {}
+          saveSymptoms();
+          message('Voice captured and symptoms updated.');
+        });
+      }
       bind(/Continue to Duration/,()=>{const symptoms=ids.filter((_,i)=>checks[i].checked); if(notes.value.trim())symptoms.push('other');if(!symptoms.length)throw new Error('Select or describe a symptom.');update({symptoms,otherSymptomText:notes.value.trim()});route(8);});
     }
     if(page===8){
