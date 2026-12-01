@@ -43,15 +43,30 @@ const stitchReady = (async () => {
   if (stitchScreen < 5) return true;
   const admin = stitchScreen >= 29;
   const role = admin ? 'admin' : stitchScreen >= 23 ? 'vet' : 'farmer';
-  try {
-    const { user } = await (admin ? stitchAdminApi('/me') : api('/me'));
-    if (user.role !== role) return go(admin ? 4 : user.role === 'vet' ? 23 : 5);
-    if (!admin) Auth.user = user;
+  const cachedUser = admin
+    ? (() => { try { return JSON.parse(localStorage.getItem('pm_admin_user') || 'null'); } catch { return null; } })()
+    : Auth.user;
+  const hasToken = admin ? Boolean(StitchAdmin.token) : Boolean(Auth.token);
+
+  const verifyRemote = async () => {
+    try {
+      const { user } = await (admin ? stitchAdminApi('/me') : api('/me'));
+      if (user.role !== role) return go(admin ? 4 : user.role === 'vet' ? 23 : 5);
+      if (!admin) Auth.user = user;
+      return true;
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) go(admin ? 4 : 1);
+      else if (!admin && role === 'farmer' && Auth.user?.role === 'farmer' && error instanceof TypeError) return true;
+      else if (!hasToken || cachedUser?.role !== role) {
+        document.body.textContent = 'The service is temporarily unavailable. Reload this page to try again.';
+      }
+      return false;
+    }
+  };
+
+  if (hasToken && cachedUser?.role === role) {
+    verifyRemote();
     return true;
-  } catch (error) {
-    if (error.status === 401 || error.status === 403) go(admin ? 4 : 1);
-    else if (!admin && role === 'farmer' && Auth.user?.role === 'farmer' && error instanceof TypeError) return true;
-    else document.body.textContent = 'The service is temporarily unavailable. Reload this page to try again.';
-    return false;
   }
+  return verifyRemote();
 })();
