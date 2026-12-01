@@ -312,16 +312,20 @@
         fieldEl.addEventListener('change', saveField);
       }
       $('#coordsDisplay').textContent=Number.isFinite(draft.lat)?draft.lat.toFixed(4)+', '+draft.lng.toFixed(4):'No coordinates selected';
-      act($('#gpsBtn'), () => new Promise((resolve, reject) => {
-        const unavailable = () => reject(new Error('GPS is unavailable. Enter the village and district instead.'));
-        if (!navigator.geolocation) return unavailable();
-        navigator.geolocation.getCurrentPosition(({ coords }) => {
-          update({ lat: coords.latitude, lng: coords.longitude });
-          $('#coordsDisplay').textContent = coords.latitude.toFixed(4) + ', ' +
-            coords.longitude.toFixed(4) + ' (±' + Math.round(coords.accuracy) + ' m)';
-          resolve();
-        }, unavailable, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
-      }));
+      const getBrowserCoords = () => new Promise((resolve, reject) => {
+        const fail = () => reject(new Error('GPS is unavailable. Allow location in browser/OS settings, or enter the village and district instead.'));
+        if (!navigator.geolocation) return fail();
+        navigator.geolocation.getCurrentPosition(resolve, (err) => {
+          if (err && err.code === 1) return fail();
+          navigator.geolocation.getCurrentPosition(resolve, fail, { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 });
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 7000 });
+      });
+      act($('#gpsBtn'), async () => {
+        const { coords } = await getBrowserCoords();
+        update({ lat: coords.latitude, lng: coords.longitude });
+        $('#coordsDisplay').textContent = coords.latitude.toFixed(4) + ', ' +
+          coords.longitude.toFixed(4) + ' (±' + Math.round(coords.accuracy) + ' m)';
+      });
       act($('#continueBtn'),()=>{update({village:value('villageInput'),district:value('districtSelect'),state:value('stateInput'),panchayat:value('panchayatInput'),landmark:value('landmarkInput')});route(11);});
     }
     if(page===11){
@@ -551,14 +555,19 @@
       action('refresh-queue', () => route(23));
       action('vet-gps', () => {
         if (!navigator.geolocation) { message('GPS unavailable in this browser.'); return; }
-        navigator.geolocation.getCurrentPosition(({ coords }) => {
+        const fill = ({ coords }) => {
           const f = $('#clinic-profile');
           if (f) {
             f.elements.lat.value = coords.latitude.toFixed(5);
             f.elements.lng.value = coords.longitude.toFixed(5);
             message('GPS coordinates filled. Click Save profile.');
           }
-        }, () => message('Location permission denied.'));
+        };
+        const fail = () => message('GPS unavailable. Allow location in browser/OS settings or enter clinic lat/lng manually.');
+        navigator.geolocation.getCurrentPosition(fill, (err) => {
+          if (err && err.code === 1) return fail();
+          navigator.geolocation.getCurrentPosition(fill, fail, { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 });
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 7000 });
       });
       blocks[2].innerHTML = vet.verificationStatus === 'verified' ? jump('Field map',24) + jump('Publish advisory',27) +
         '<details><summary>Log a phone-in report</summary><form id="phone-in-report">' +

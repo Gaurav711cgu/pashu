@@ -52,15 +52,20 @@ function addRegistrationLocation(form) {
     if (!navigator.geolocation) { status.textContent = 'GPS unavailable. Enter the coordinates from your map pin.'; return; }
     status.textContent = 'Getting GPS location…';
     button.disabled = true;
-    navigator.geolocation.getCurrentPosition(({coords}) => {
+    const onOk = ({coords}) => {
       place(coords.latitude,coords.longitude);
       if (map) map.setView([coords.latitude,coords.longitude],15);
       status.textContent = 'GPS accuracy approximately ' + Math.round(coords.accuracy) + ' m. Check the pin before registering.';
       button.disabled = false;
-    }, () => {
-      status.textContent = 'GPS unavailable. Enter the coordinates from your map pin.';
+    };
+    const onFail = () => {
+      status.textContent = 'GPS unavailable. Allow location in browser/OS settings or enter coordinates from your map pin.';
       button.disabled = false;
-    }, {enableHighAccuracy:true, maximumAge:0, timeout:12000});
+    };
+    navigator.geolocation.getCurrentPosition(onOk, (err) => {
+      if (err && err.code === 1) return onFail();
+      navigator.geolocation.getCurrentPosition(onOk, onFail, {enableHighAccuracy:false, maximumAge:60000, timeout:8000});
+    }, {enableHighAccuracy:true, maximumAge:0, timeout:7000});
   };
   if (form.id === 'auth-form') field.hidden = field.disabled = true;
   const submit = form.querySelector('[type="submit"]');
