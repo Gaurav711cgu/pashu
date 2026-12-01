@@ -835,10 +835,17 @@
       const [{reports},{vet}] = await Promise.all([api('/reports'),api('/vets/me/profile')]);
       const pinned = reports.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng) && r.status !== 'resolved');
       const haveStart = Number.isFinite(vet.lat) && Number.isFinite(vet.lng);
-      hydrateStitch('Field route', '<div id="field-map" style="height:340px" aria-label="Case location map"></div>' +
-        (haveStart ? button('Estimate route from clinic','calculate-route') : '<p>Save your clinic pin to estimate a route.</p>') +
-        '<div id="route-list"></div>' + jump('Triage queue',23));
-      const map = L.map('field-map').setView(haveStart ? [vet.lat,vet.lng] : [21,85], 6);
+      const stopH2 = document.querySelector('h2');
+      if (stopH2) stopH2.textContent = pinned[0] ? `${[pinned[0].village, pinned[0].district].filter(Boolean).join(', ') || 'Active Case'} (${label(pinned[0].animalType)})` : 'No Active Stops';
+      const arrivedBtn = $('#btn-arrived');
+      if (arrivedBtn) {
+        if (pinned[0]) act(arrivedBtn, () => route(25, pinned[0].id));
+        else arrivedBtn.disabled = true;
+      }
+      hydrateStitch('Field route', '<div id="field-map" style="height:340px" class="rounded-2xl overflow-hidden border border-outline-variant/40" aria-label="Case location map"></div>' +
+        '<div class="flex flex-wrap gap-2">' + (haveStart ? button('Estimate route from clinic','calculate-route') : '<p class="text-sm text-on-surface-variant">Save your clinic pin on Triage Queue (23) to estimate a route.</p>') + jump('Triage queue',23) + '</div>' +
+        '<div id="route-list" class="space-y-3"></div>', { preserveStatic: true });
+      const map = L.map('field-map').setView(haveStart ? [vet.lat,vet.lng] : [20.296,85.825], 8);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         {attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
       const coords = pinned.map(r => [r.lat,r.lng]);
@@ -850,7 +857,7 @@
         L.circleMarker([r.lat,r.lng],{radius:7}).bindTooltip(tip).addTo(map);
       });
       const render = list => {
-        $('#route-list').innerHTML = list.map(r => card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptom-based priority',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',25,r.id)+mapsDirLink(r.lat, r.lng, vet.lat, vet.lng, 'Google Maps'))).join('') || card('Cases','<p>No cases found.</p>');
+        $('#route-list').innerHTML = list.map(r => card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptom-based priority',r.riskLevel],['Reported',day(r.reportedAt)]])+'<div class="flex flex-wrap gap-2 pt-1">'+jump('View case',25,r.id)+mapsDirLink(r.lat, r.lng, vet.lat, vet.lng, 'Google Maps')+'</div>')).join('') || card('Cases','<p class="text-sm text-on-surface-variant">No open cases with coordinates.</p>');
       };
       render(pinned);
       let path;
@@ -871,13 +878,24 @@
       const {report} = await api(endpoint);
       const closure = page === 28;
       hydrateStitch(closure ? 'Case closure' : 'Treatment record', card(label(report.animalType),
-        summary([['Status',label(report.status)],['Confirmed diagnosis',report.confirmedDiagnosis],['Veterinary instructions',report.clinicalNote?.text]]) +
-        '<form id="case-note">' + (closure
-          ? '<p>Resolve this case after completing the veterinary review.</p>' +
-            '<label class="block mt-2">Confirmed diagnosis (for clinical feedback loop)<input list="diag-options" name="confirmedDiagnosis" maxlength="120" class="block w-full rounded bg-surface-container-low p-3" placeholder="e.g. Mastitis, FMD, LSD, Heat Stress, Wound" value="' + esc(report.confirmedDiagnosis || '') + '"></label>' +
+        summary([['Status',label(report.status)],['AI Provisional',report.diseasePrediction],['Confirmed diagnosis',report.confirmedDiagnosis],['Veterinary instructions',report.clinicalNote?.text]]) +
+        '<form id="case-note" class="space-y-3">' + (closure
+          ? '<p class="text-sm text-on-surface-variant">Resolve this case after completing the veterinary review.</p>' +
+            '<label class="block text-sm font-semibold">Confirmed diagnosis (for clinical feedback loop)<input list="diag-options" name="confirmedDiagnosis" maxlength="120" class="mt-1 block w-full rounded-xl border border-outline-variant/50 bg-surface-container-low p-3 text-sm" placeholder="e.g. Mastitis, FMD, LSD, Heat Stress, Wound" value="' + esc(report.confirmedDiagnosis || '') + '"></label>' +
             '<datalist id="diag-options"><option value="Foot-and-Mouth Disease (FMD)"><option value="Lumpy Skin Disease (LSD)"><option value="Mastitis / Udder Infection"><option value="Hemorrhagic Septicemia (HS)"><option value="Peste des Petits Ruminants (PPR)"><option value="Bloat / Digestive"><option value="Heat Stress"><option value="Trauma / Wound"><option value="No infectious disease found"></datalist>'
-          : '<label class="block">Veterinarian’s instructions<textarea maxlength="2000" class="block w-full rounded bg-surface-container-low p-3" name="clinicalNote" required></textarea></label>') +
+          : '<label class="block text-sm font-semibold">Veterinarian’s instructions<textarea maxlength="2000" class="mt-1 block w-full rounded-xl border border-outline-variant/50 bg-surface-container-low p-3 text-sm" name="clinicalNote" required></textarea></label>') +
         '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id), { preserveStatic: !closure });
+      if (!closure) {
+        const bioBtn = $('#biohazardBtn');
+        if (bioBtn) act(bioBtn, () => route(27, report.id));
+        const rxBtn = $('#issueRxBtn');
+        if (rxBtn) act(rxBtn, () => $('#case-note button[type="submit"]')?.click());
+      } else {
+        const qBtn = $('#queueBtn');
+        if (qBtn) act(qBtn, () => route(23));
+        const certBtn = $('#viewCertBtn');
+        if (certBtn) act(certBtn, () => route(25, report.id));
+      }
       submitForm('case-note', async (body) => {
         if (closure && !body.confirmedDiagnosis) delete body.confirmedDiagnosis;
         await api(endpoint,{method:'PATCH',body:{...body,status:closure?'resolved':'visited'}});
@@ -886,9 +904,14 @@
     }
     if (page === 27) {
       hydrateStitch('Publish advisory', card('Veterinary advisory',
-        '<form id="alert-form">'+field('title','Advisory title','text',true)+field('disease','Condition or concern','text',true)+field('area','Area','text',true)+field('message','Public message','text',true)+
-        '<label>Severity <select name="severity"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
+        '<form id="alert-form" class="space-y-3">'+field('title','Advisory title','text',true)+field('disease','Condition or concern','text',true)+field('area','Area','text',true)+field('message','Public message','text',true)+
+        '<label class="block text-sm font-semibold">Severity <select name="severity" class="mt-1 block w-full rounded-xl border border-outline-variant/50 bg-surface-container-low p-3 text-sm"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
         '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Publish</button></form>')+jump('Triage queue',23), { preserveStatic: true });
+      all('#diseaseSelector button').forEach(btn => act(btn, () => {
+        const dIn = document.querySelector('#alert-form [name="disease"]');
+        if (dIn) dIn.value = btn.textContent.replace(/check_circle|radio_button_unchecked/g, '').trim();
+      }));
+      bind(/Return to Case Dossier/i, () => route(selectedId ? 25 : 23, selectedId));
       submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
     }
     if (page >= 29 && page <= 36) {
