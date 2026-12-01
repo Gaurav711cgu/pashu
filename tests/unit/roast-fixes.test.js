@@ -8,6 +8,7 @@ const { createApp } = require('../../server');
 const { retrieveKnowledge, sanitizeHistory } = require('../../ai/husbandryKnowledge');
 const { DISEASE_WEIGHTS, loadCalibratedWeights } = require('../../ai/triageEngine');
 const { calibrateFromReports } = require('../../scripts/calibrate-triage');
+const { importFacilitiesIntoDb } = require('../../scripts/import-facilities');
 
 async function reqJson(baseUrl, pathname, { method = 'GET', token, body } = {}) {
   const headers = {};
@@ -51,6 +52,18 @@ test('calibrateFromReports computes empirical weights from confirmedDiagnosis ou
   assert.ok(Number.isFinite(cal.weights.FMD.fever));
   assert.equal(loadCalibratedWeights(cal.weights), true);
   loadCalibratedWeights(DISEASE_WEIGHTS);
+});
+
+test('importFacilitiesIntoDb validates and deduplicates bulk clinic records', () => {
+  const db = { facilities: [] };
+  const res = importFacilitiesIntoDb(db, [
+    { name: 'Pipli Govt Veterinary Dispensary', address: 'Pipli, Puri, Odisha', lat: 20.112, lng: 85.833, type: 'government' },
+    { name: 'Pipli Govt Veterinary Dispensary', address: 'Pipli, Puri, Odisha', lat: 20.112, lng: 85.833, type: 'government' },
+    { name: 'Invalid Row', address: 'Nowhere', lat: 'bad', lng: 85.0, type: 'government' },
+  ]);
+  assert.equal(res.added, 1);
+  assert.equal(res.skipped, 2);
+  assert.equal(db.facilities.length, 1);
 });
 
 test('confirmedDiagnosis, climate-chat citations, and Email OTP fail-closed/live flow', async () => {
