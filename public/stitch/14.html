@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html data-screen="14" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#fcf9f2;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<link href="/stitch/77a581d7.css" rel="stylesheet"/><script defer="" src="/js/api.js"></script><script defer="" src="/stitch/common.js"></script><script defer="" src="/stitch/workflows.js"></script></head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen antialiased"><header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin-mobile flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Navigation Home" class="w-11 h-11 flex items-center justify-center rounded-lg text-primary hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[24px]">gite</span></button><div class="flex flex-col"><span class="font-label-code-sm text-label-code-sm text-secondary uppercase tracking-wider">Pashu Mitra</span><span class="font-headline-md text-headline-md text-primary-container leading-tight tracking-tight">Case History</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="Switch Language" class="h-9 px-space-xs flex items-center gap-1 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[18px] text-on-surface-variant">translate</span><span class="font-label-code text-label-code text-on-surface font-semibold">OD/EN</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full px-margin-mobile pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full pb-6 space-y-4">
+<!-- Offline Sync Queue Ribbon -->
+<div class="bg-secondary-container text-on-secondary-container px-space-md py-space-sm rounded-xl flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[20px] shrink-0 text-secondary">cloud_sync</span>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-body-sm font-semibold truncate leading-tight">Offline Outbox (1 Pending)</span>
+<span class="font-body-sm text-[11px] opacity-90 truncate">Saved locally. Transmitting once mobile network stabilizes.</span>
+</div>
+</div>
+<button class="shrink-0 bg-primary-container text-on-primary text-label-code-sm font-label-code px-2.5 py-1.5 rounded-lg active:scale-95 transition-transform flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+<span>Retry</span>
+</button>
+</div>
+<!-- Operational Filter Chips -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+<button class="filter-btn active shrink-0 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-label-action text-label-action flex items-center gap-1.5 shadow-sm" data-filter="all">
+<span>All Cases</span>
+<span class="bg-surface-tint/40 text-on-primary px-1.5 py-0.5 rounded-md text-label-code-sm font-label-code">4</span>
+</button>
+<button class="filter-btn shrink-0 px-3.5 py-2 rounded-lg bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5" data-filter="active">
+<span>Active</span>
+<span class="bg-error-container text-on-error-container px-1.5 py-0.5 rounded-md text-label-code-sm font-label-code">2</span>
+</button>
+<button class="filter-btn shrink-0 px-3.5 py-2 rounded-lg bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5" data-filter="resolved">
+<span>Resolved</span>
+<span class="bg-surface-dim text-on-surface-variant px-1.5 py-0.5 rounded-md text-label-code-sm font-label-code">2</span>
+</button>
+<button class="filter-btn shrink-0 px-3.5 py-2 rounded-lg bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5" data-filter="outbox">
+<span class="material-symbols-outlined text-[16px] text-secondary">wifi_off</span>
+<span>Outbox</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-1.5 py-0.5 rounded-md text-label-code-sm font-label-code">1</span>
+</button>
+</div>
+<!-- Section: Active Cases -->
+<section class="space-y-3" id="active-section">
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error animate-pulse"></span>
+<h2 class="font-headline-md text-headline-md text-primary-container">Active Field Cases</h2>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase tracking-wider">NADRES-Triaged</span>
+</div>
+<!-- Case Item 1: Sahiwal Cow -->
+<article class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-3 relative overflow-hidden transition-all">
+<div class="absolute top-0 left-0 w-1.5 h-full bg-secondary-container"></div>
+<!-- Metadata Header -->
+<div class="flex items-start justify-between gap-2 pl-1">
+<div>
+<span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">MVU Route #14 · Urgency Level 3</span>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Lactating Sahiwal Cow (Gauri)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Nuagan, Remuna Block · Reported Today, 10:45 AM</p>
+</div>
+<span class="font-label-code-sm text-label-code-sm bg-tertiary-fixed text-on-tertiary-fixed px-2 py-1 rounded font-semibold tracking-tight shrink-0">MOD-HIGH</span>
+</div>
+<!-- Ear Tag Identification Component -->
+<div class="pl-1 flex flex-wrap items-center gap-2">
+<div class="bg-surface-container px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-primary">sell</span>
+<span class="font-label-code text-label-code text-primary-container tracking-wider font-semibold">3409 8812 0041</span>
+</div>
+<div class="bg-surface-container-low px-2 py-1 rounded flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-code-sm text-label-code-sm text-primary font-medium">NDLM-SYNCED</span>
+</div>
+</div>
+<!-- Live Veterinary Status Banner -->
+<div class="pl-1 bg-surface-container-low rounded-lg p-space-sm flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">local_shipping</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-body-md font-semibold text-primary-container truncate">Dr. S. Jena En Route</span>
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold">ETA ~18m</span>
+</div>
+<p class="font-body-sm text-[12px] text-on-surface-variant truncate">Mobile Vet Unit #OD-01-M-4491 assigned</p>
+</div>
+</div>
+<!-- Visual Livestock Thumbnail Evidence -->
+<div class="pl-1 flex items-center gap-3 pt-1">
+<div class="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A clean clinical close-up photo of a healthy lactating Indian Sahiwal cow with warm terracotta undertones, inspected in an authentic rural field setting with natural sunlight." src="/stitch/images/da6382f1a60981f3.jpg"/>
+<span class="absolute bottom-1 right-1 bg-on-background/70 text-surface-bright text-[9px] px-1 rounded font-label-code">PHOTO</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="font-body-sm text-[12px] text-on-surface-variant line-clamp-2">Signs recorded: Drooling, oral lesions observed, refusal of green fodder since morning. Isolation recommended.</span>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="pl-1 pt-1 flex items-center justify-between">
+<button class="w-full py-2.5 px-3 rounded-lg bg-surface-container-high hover:bg-surface-variant text-primary-container font-label-action text-label-action flex items-center justify-center gap-1.5 transition-colors">
+<span>View Timeline &amp; Care Protocol</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Case Item 2: Black Bengal Goat -->
+<article class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-3 relative overflow-hidden transition-all">
+<div class="absolute top-0 left-0 w-1.5 h-full bg-error"></div>
+<!-- Metadata Header -->
+<div class="flex items-start justify-between gap-2 pl-1">
+<div>
+<span class="font-label-code-sm text-label-code-sm text-error uppercase font-semibold">District Surveillance Alert</span>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Black Bengal Goat (Doe)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Soro Block, Balasore · Reported Yesterday</p>
+</div>
+<span class="font-label-code-sm text-label-code-sm bg-error-container text-on-error-container px-2 py-1 rounded font-semibold tracking-tight shrink-0">HIGH</span>
+</div>
+<!-- Ear Tag Identification Component -->
+<div class="pl-1 flex flex-wrap items-center gap-2">
+<div class="bg-surface-container px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-primary">sell</span>
+<span class="font-label-code text-label-code text-primary-container tracking-wider font-semibold">3409 5501 1120</span>
+</div>
+<div class="bg-surface-container-low px-2 py-1 rounded flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant font-medium">LAB TICKET #B-902</span>
+</div>
+</div>
+<!-- Lab Status Banner -->
+<div class="pl-1 bg-surface-container-low rounded-lg p-space-sm flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-surface-container-highest text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">biotech</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-body-md font-semibold text-primary-container truncate">Sample Collected · Lab Triage</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">In Testing</span>
+</div>
+<p class="font-body-sm text-[12px] text-on-surface-variant truncate">Nasal swab sent to CDDL Cuttack (PPR screen)</p>
+</div>
+</div>
+<div class="pl-1 pt-1 flex items-center justify-between">
+<button class="w-full py-2.5 px-3 rounded-lg bg-surface-container-high hover:bg-surface-variant text-primary-container font-label-action text-label-action flex items-center justify-center gap-1.5 transition-colors">
+<span>Check Lab Results &amp; Prescriptions</span>
+<span class="material-symbols-outlined text-[18px]">biotech</span>
+</button>
+</div>
+</article>
+</section>
+<!-- Section: Resolved Cases Ledger -->
+<section class="space-y-3 pt-2" id="resolved-section">
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">task_alt</span>
+<h2 class="font-headline-md text-headline-md text-primary-container">Resolved Ledger</h2>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Archived 30 Days</span>
+</div>
+<!-- Resolved Case 1: Murrah Buffalo -->
+<article class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-2.5 opacity-95">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Murrah Buffalo (Lakshmi)</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Remuna Village · 5 Days Ago</p>
+</div>
+<span class="font-label-code-sm text-label-code-sm bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-medium">DISCHARGED</span>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<div class="bg-surface-container px-2 py-1 rounded flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-primary">sell</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface font-semibold">3409 2210 9943</span>
+</div>
+<span class="font-body-sm text-[12px] text-on-surface-variant">Treated: Tympany / Bloat resolved via Carminative mixture.</span>
+</div>
+<div class="pt-1 flex justify-end">
+<button class="font-label-action text-label-action text-secondary font-semibold flex items-center gap-1 py-1">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+<span>View Treatment Certificate</span>
+</button>
+</div>
+</article>
+<!-- Resolved Case 2: Jersey Cross -->
+<article class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-2.5 opacity-95">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Crossbred Jersey Cow</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Nuagan Pasture · 12 Days Ago</p>
+</div>
+<span class="font-label-code-sm text-label-code-sm bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-medium">COMPLETED</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-lg bg-surface-container overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="Close clinical photograph of a recovered Crossbred Jersey cow chewing cud in a sunlit bamboo shed in an Indian village, showing clean coat and calm posture." src="/stitch/images/6fa3ac008c7babba.jpg"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-body-sm text-[12px] text-on-surface-variant">Status: Full recovery achieved. Completed 5-day intramuscular antibiotic course for mastitis prophylaxis.</p>
+</div>
+</div>
+</article>
+</section>
+<!-- Contextual Empty State Reference & Report Trigger Card -->
+<section class="bg-surface-container-low rounded-xl p-space-md space-y-3 shadow-sm text-center">
+<div class="w-12 h-12 rounded-full bg-surface-container-high mx-auto flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[28px]">medical_services</span>
+</div>
+<div class="space-y-1">
+<h3 class="font-title-md text-title-md text-primary-container font-semibold">No Other Animals Showing Distress?</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-xs mx-auto">
+        Early detection stops epizootic transmission. If any animal exhibits high fever, blistering, sudden limping, or abrupt drop in milk, lodge an immediate dispatch ticket.
+      </p>
+</div>
+<div class="pt-1 flex flex-col sm:flex-row gap-2">
+<button class="w-full h-12 bg-primary-container text-on-primary font-label-action text-label-action rounded-lg flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-transform">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>Report Sick Animal Now</span>
+</button>
+<button class="w-full h-12 bg-secondary text-on-secondary font-label-action text-label-action rounded-lg flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+<span class="material-symbols-outlined text-[20px]">phone_in_talk</span>
+<span>Call 1962 Toll-Free MVU</span>
+</button>
+</div>
+</section>
+</div>
+</main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(27,37,89,0.06)]" data-active-classes="text-primary-container font-semibold"><div class="flex justify-around items-center h-20 px-gutter-mobile"><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="farmer-dashboard" href="#"><span class="material-symbols-outlined text-[24px]">home</span><span class="font-body-sm text-body-sm">Home</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-space-xs w-16 h-12 transition-colors text-primary-container font-semibold" data-path="case-history" href="#"><span class="material-symbols-outlined text-[24px]">clinical_notes</span><span class="font-body-sm text-body-sm">My Cases</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="herd-ledger" href="#"><span class="material-symbols-outlined text-[24px]">pets</span><span class="font-body-sm text-body-sm">My Herd</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="find-vet" href="#"><span class="material-symbols-outlined text-[24px]">emergency</span><span class="font-body-sm text-body-sm">Find Vet</span></a></div></nav></body></html>

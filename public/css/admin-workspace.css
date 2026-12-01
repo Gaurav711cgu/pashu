@@ -1,0 +1,167 @@
+/* Admin workspace screens 29–36. */
+.admin-page #admin-view-dash {
+  --admin-rail: var(--surface);
+  --admin-selection: var(--surface-tint);
+  min-height: 0;
+}
+
+.admin-page #admin-view-dash .admin-sidebar {
+  background: var(--admin-rail);
+  color: var(--heading);
+  border-right: 1px solid var(--border);
+  padding: 24px 16px;
+}
+
+.admin-page #admin-view-dash .admin-brand {
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  margin-bottom: 24px;
+}
+
+.admin-page #admin-view-dash .admin-brand img {
+  background: var(--indigo-900);
+  border-radius: 7px;
+  padding: 3px;
+}
+
+.admin-page #admin-view-dash .admin-brand div span {
+  color: var(--ink-600);
+}
+
+.admin-page #admin-view-dash .admin-nav-btn {
+  color: var(--ink);
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+}
+
+.admin-page #admin-view-dash .admin-nav-btn:is(.active, :hover) {
+  background: var(--admin-selection);
+  color: var(--heading);
+}
+
+.admin-page #admin-view-dash .admin-nav-btn.active {
+  border-left-color: var(--mustard-500);
+}
+
+.admin-page #admin-view-dash .admin-sidebar-footer {
+  border-top-color: var(--border);
+}
+
+.admin-page #admin-view-dash .admin-sidebar-footer .btn-ghost {
+  padding: 8px 12px;
+  color: var(--accent-ink);
+  border-color: var(--border);
+}
+
+.admin-page #admin-view-dash .admin-main {
+  background: var(--surface-alt);
+}
+
+.admin-page .admin-tab-head > .subhead,
+.admin-page #tab-vet-review > .subhead {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.admin-page #tab-vet-review > .subhead {
+  margin-block: 18px;
+}
+
+.admin-page .admin-work-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-page .admin-work-panel {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: clamp(13px, 2vw, 20px);
+}
+
+.admin-page .admin-work-panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.admin-page .admin-work-panel h2,
+.admin-page .admin-section-heading {
+  color: var(--heading);
+  font-size: 1.18rem;
+  margin: 0;
+}
+
+.admin-page .admin-section-heading {
+  margin: 25px 0 11px;
+}
+
+.admin-page .admin-work-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  width: 100%;
+  padding: 9px 0;
+  text-align: start;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.admin-page .admin-work-item:hover { color: var(--accent-ink); }
+.admin-page .admin-work-item small { display: block; color: var(--ink-600); margin-top: 2px; }
+.admin-page .admin-work-item > span:last-child { flex-shrink: 0; font-size: .82rem; }
+
+.admin-page #admin-overview-error:not(:empty) { margin-bottom: 12px; color: var(--admin-critical); }
+
+.admin-page .admin-review-history { margin-top: 16px; }
+.admin-page .admin-review-history li + li { margin-top: 12px; }
+
+.admin-page .admin-segments { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.admin-page .admin-segments [aria-pressed="true"] { background: var(--surface-tint); color: var(--accent-ink); border-color: var(--accent-ink); }
+.admin-page .admin-advisory summary { cursor: pointer; }
+.admin-page .admin-advisory summary span { display: block; margin-inline-start: 1rem; }
+
+.admin-page #admin-view-dash .admin-table {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.admin-page #admin-view-dash .admin-table-scroll {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.admin-page .chart-card,
+.admin-page .admin-stat-card {
+  box-shadow: none;
+}
+
+.admin-page .admin-modal:is(:has(#admin-assign-vet), :has(#admin-facility-form)) {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100%;
+  max-height: 100dvh;
+  width: min(540px, 100%);
+  max-width: 100%;
+  border-radius: 0;
+}
+
+@media (max-width: 800px) {
+  .admin-page #admin-view-dash .admin-sidebar { padding: 8px 12px; }
+  .admin-page #admin-view-dash .admin-brand { margin-bottom: 6px; }
+  .admin-page .admin-work-grid { grid-template-columns: minmax(0, 1fr); }
+}

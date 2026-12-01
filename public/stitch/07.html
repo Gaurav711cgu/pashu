@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+
+<html class="h-full" data-screen="07" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><link href="/stitch/9a09b286.css" rel="stylesheet"/><script defer="" src="/js/api.js"></script><script defer="" src="/stitch/common.js"></script><script defer="" src="/stitch/workflows.js"></script></head><body class="bg-surface text-on-surface font-body-md min-h-full flex flex-col antialiased selection:bg-secondary-fixed"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(27,37,89,0.04)]"><div class="h-16 px-gutter-mobile flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="min-w-[48px] min-h-[48px] flex items-center justify-center text-primary active:bg-surface-variant/40 rounded transition-colors" data-export-onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><div class="flex flex-col"><span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">ODISHA AHVS FIELD</span><h1 class="font-title-md text-title-md text-primary font-semibold line-clamp-1 leading-snug">Step 2 Species Vitals</h1></div></div><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16 pb-safe"><div class="flex flex-col w-full pb-32">
+<!-- Progress Header Component -->
+<section class="px-margin-mobile pt-space-sm pb-space-xs">
+<div class="bg-surface-container rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold uppercase tracking-wider">Triage Dossier</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant font-medium">NDLM-VET-783</span>
+</div>
+<span class="font-label-code text-label-code text-primary font-semibold">Step 2 of 6</span>
+</div>
+<div class="w-full bg-surface-variant h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full transition-all duration-300" style="width: 33.33%;"></div>
+</div>
+<div class="flex items-center justify-between mt-space-xs">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Active Animal: <strong>Crossbred Jersey Cow</strong></span>
+<span class="font-label-code-sm text-label-code-sm text-primary font-semibold">Tag: 3409 8812</span>
+</div>
+</div>
+</section>
+<!-- Question Heading -->
+<section class="px-margin-mobile pt-space-sm pb-space-xs">
+<div class="flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">stethoscope</span>
+</div>
+<div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold">What symptoms or abnormal signs are observed?</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Select all relevant primary clinical signs reported by animal keeper.</p>
+</div>
+</div>
+</section>
+<!-- Multiselect Symptoms List -->
+<section class="px-margin-mobile pt-space-xs pb-space-sm">
+<div class="grid grid-cols-1 gap-space-xs" id="symptoms-grid">
+<!-- 1. High Fever (Selected) -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input checked="" class="peer sr-only" data-symptom="fever" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">thermostat</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">High Fever / Hot Body</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">ଉଚ୍ଚ ଜ୍ୱର / तेज बुखार</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] font-bold">check</span>
+</div>
+</label>
+<!-- 2. Limping / Lameness (Selected) -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input checked="" class="peer sr-only" data-symptom="lameness" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">transfer_within_a_station</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Limping / Lameness in Hind Leg</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">ଖୋଡ଼େଇ ଚାଲିବା / लंगड़ाना</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] font-bold">check</span>
+</div>
+</label>
+<!-- 3. Salivation / Mouth Blisters -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input class="peer sr-only" data-symptom="salivation" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">water_drop</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Salivation / Mouth Blisters</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">ଲାଳ ବୋହିବା / लार गिरना</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] opacity-0 peer-checked:group-[]:opacity-100 font-bold">check</span>
+</div>
+</label>
+<!-- 4. Loss of Appetite -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input class="peer sr-only" data-symptom="off-feed" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">no_meals</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Loss of Appetite / Off Feed</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">ଖାଦ୍ୟ ନ ଖାଇବା / चारा न खाना</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] opacity-0 peer-checked:group-[]:opacity-100 font-bold">check</span>
+</div>
+</label>
+<!-- 5. Coughing / Labored Breathing -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input class="peer sr-only" data-symptom="cough" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">air</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Coughing / Labored Breathing</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">କାଶ / हांफना</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] opacity-0 peer-checked:group-[]:opacity-100 font-bold">check</span>
+</div>
+</label>
+<!-- 6. Diarrhea / Loose Stool -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input class="peer sr-only" data-symptom="diarrhea" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">emergency</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Diarrhea / Loose Stool</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">ଝାଡ଼ା / दस्त</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] opacity-0 peer-checked:group-[]:opacity-100 font-bold">check</span>
+</div>
+</label>
+<!-- 7. Swelling in Neck / Dewlap -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input class="peer sr-only" data-symptom="neck-swelling" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">crisis_alert</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Swelling in Neck / Dewlap</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">ଗଳା ଫୁଲିବା / गले में सूजन</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] opacity-0 peer-checked:group-[]:opacity-100 font-bold">check</span>
+</div>
+</label>
+<!-- 8. Drop in Milk Yield -->
+<label class="group relative flex items-center justify-between min-h-[58px] p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer select-none transition-all active:scale-[0.99] has-[:checked]:bg-primary-container has-[:checked]:text-on-primary">
+<input class="peer sr-only" data-symptom="milk-drop" type="checkbox"/>
+<div class="flex items-center gap-space-sm min-w-0 pr-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0 peer-checked:group-[]:bg-primary peer-checked:group-[]:text-on-primary text-secondary">
+<span class="material-symbols-outlined text-[20px]">trending_down</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md font-semibold text-primary peer-checked:group-[]:text-on-primary truncate">Drop in Milk Yield</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant peer-checked:group-[]:text-primary-fixed truncate">କ୍ଷୀର କମିବା / दूध कम होना</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-lg bg-surface-variant flex items-center justify-center shrink-0 peer-checked:group-[]:bg-secondary-container peer-checked:group-[]:text-on-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[18px] opacity-0 peer-checked:group-[]:opacity-100 font-bold">check</span>
+</div>
+</label>
+</div>
+</section>
+<!-- NADRES Epizootic Risk Indicator Card -->
+<section class="px-margin-mobile py-space-xs">
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold uppercase">NADRES v2 Bioclimatic Correlation</span>
+<span class="font-label-code-sm text-label-code-sm text-error font-bold bg-error-container text-on-error-container px-2 py-0.5 rounded-full">HS RISK: HIGH</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Combined signs (Fever + Lameness + Dewlap risk zone) flag possible FMD or Early Hemorrhagic Septicemia in Puri district cluster.</p>
+</div>
+</section>
+<!-- Voice Dictation Action & Transcript -->
+<section class="px-margin-mobile pt-space-sm pb-space-xs">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<label class="font-title-md text-title-md text-primary font-semibold">Voice Dictation</label>
+<span class="font-label-code-sm text-label-code-sm bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full">AI TRANSCRIBER</span>
+</div>
+<!-- Primary Voice Button -->
+<button class="w-full min-h-[50px] bg-primary text-on-primary rounded-xl font-label-action text-label-action font-semibold flex items-center justify-center gap-space-sm active:bg-primary/90 transition-all shadow-sm" id="dictate-toggle-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+<span>🎙️ Speak Symptoms (Odia / Hindi / English)</span>
+</button>
+<!-- Active Recording Pulse Container (Toggled via JS) -->
+<div class="mt-space-sm p-space-sm bg-primary-container text-on-primary rounded-lg flex items-center justify-between" id="dictate-active-panel">
+<div class="flex items-center gap-space-sm">
+<span class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-container opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-secondary-container"></span>
+</span>
+<div class="flex flex-col">
+<span class="font-label-code text-label-code font-semibold">Recording in progress (<span id="record-timer">00:03</span>)...</span>
+<span class="font-body-sm text-body-sm text-primary-fixed">Listening for veterinary vocabulary...</span>
+</div>
+</div>
+<button class="px-3 py-1.5 bg-error text-on-error rounded-md font-label-action text-body-sm font-semibold active:opacity-90" id="stop-dictate-btn" type="button">
+          Stop
+        </button>
+</div>
+<!-- Realtime Transcript Preview Box -->
+<div class="mt-space-sm p-space-sm bg-surface-container rounded-lg">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant font-semibold uppercase">Live Transcript</span>
+<span class="font-label-code-sm text-label-code-sm text-secondary font-medium">Bilingual Parser Active</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic">"ଗାଈଟି ଦୁଇ ଦିନ ହେଲା ଚାରା ଖାଉନାହିଁ, ଗୋଡ଼ ଘୋଷାଡ଼ି ଚାଲୁଛି ଏବଂ ମୁହଁରୁ ଲାଳ ଝରୁଛି... (Cow hasn't eaten for 2 days, hind leg dragging, drooling from lips)"</p>
+</div>
+<!-- Embedded Micro State: Permission Banner (Collapsible/Simulated) -->
+<div class="mt-space-sm p-space-sm bg-error-container text-on-error-container rounded-lg flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5 text-error">mic_off</span>
+<div class="flex-1">
+<p class="font-title-md text-body-md font-semibold text-error">Microphone permission notice</p>
+<p class="font-body-sm text-body-sm text-on-error-container mt-0.5">Microphone permission denied: Enable microphone access in browser settings to dictate.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Free-text Symptom Description Box -->
+<section class="px-margin-mobile pt-space-xs pb-space-sm">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<label class="font-title-md text-title-md text-primary font-semibold" for="symptom-notes">Additional Observations</label>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">OPTIONAL</span>
+</div>
+<textarea class="w-full bg-surface-container p-space-sm rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-high transition-colors resize-none" id="symptom-notes" placeholder="Describe any other signs (e.g. onset, behavior, discharge, shivering, isolation from herd)..." rows="3">Animal shivering observed at dusk. Keeper noticed nasal mucoid discharge since yesterday morning.</textarea>
+</div>
+</section>
+<!-- Audio Recording Action (5s cough/breathing) -->
+<section class="px-margin-mobile pt-space-xs pb-space-md">
+<div class="bg-surface-container rounded-xl p-space-md shadow-sm">
+<div class="flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">graphic_eq</span>
+</div>
+<div class="flex-1">
+<h3 class="font-title-md text-title-md text-primary font-semibold">Auscultation / Breathing Audio</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Optional: Record Animal Breathing or Coughing (5s)</p>
+<div class="flex items-center gap-space-sm">
+<button class="min-h-[48px] px-space-md bg-secondary text-on-secondary rounded-lg font-label-action text-label-action font-semibold flex items-center justify-center gap-space-xs active:bg-secondary/90 transition-all" id="record-audio-clip-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">radio_button_checked</span>
+<span>Record Audio (5s)</span>
+</button>
+<div class="flex items-center gap-1.5 px-3 py-2 bg-surface-container-highest rounded-lg">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">No Clip</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Sticky Bottom Action Bar -->
+<aside class="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md px-margin-mobile py-space-sm shadow-[0_-4px_16px_rgba(27,37,89,0.06)]">
+<div class="max-w-md mx-auto flex items-center gap-space-sm">
+<button class="min-h-[48px] px-space-md rounded-lg bg-surface-container text-primary font-label-action text-label-action font-semibold flex items-center justify-center gap-1 active:bg-surface-variant transition-colors" data-export-onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back</span>
+</button>
+<a class="flex-1 min-h-[48px] bg-primary text-on-primary rounded-lg font-label-action text-label-action font-semibold flex items-center justify-center gap-space-xs active:bg-primary-container shadow-md transition-all" data-export-onclick="event.preventDefault(); window.location.hash = '08-duration';" href="#duration-step-08">
+<span>Continue to Duration</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+</aside>
+</div>
+</main></body></html>

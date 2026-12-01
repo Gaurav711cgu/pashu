@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pashu Mitra — Admin</title>
+<link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+<script>
+try {
+  const theme = localStorage.getItem('pm_theme');
+  if (theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+} catch {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/admin-workspace.css">
+</head>
+<body class="admin-page">
+<div id="admin-app">
+
+  <!-- ============ ADMIN LOGIN ============ -->
+  <section id="admin-view-login" class="view active">
+    <div class="auth-screen account-screen admin-sign-in-screen">
+      <button class="auth-text-button admin-login-theme admin-theme-toggle" type="button" onclick="toggleAdminTheme()">Dark mode</button>
+      <div class="brand">
+        <img class="admin-login-logo" src="/assets/brand/pashu-mitra-logo-mono.svg" alt="" width="58" height="58">
+        <h1>Pashu Mitra</h1><h2>District &amp; State Governance Console</h2><p>Manage veterinary access, records, and facilities.</p>
+      </div>
+      <ol class="auth-steps" aria-label="Administrator sign-in steps">
+        <li id="admin-step-credentials" aria-current="step">1 · Credentials</li><li id="admin-step-mfa">2 · Authenticator</li>
+      </ol>
+      <form class="auth-card" onsubmit="event.preventDefault(); adminLogin()">
+        <div id="admin-login-error" class="error-msg" role="alert" hidden></div>
+        <div class="field"><label for="admin-email">Administrator email</label><input id="admin-email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="admin-password">Administrative password</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
+        <div class="field" id="admin-mfa-field" hidden>
+          <label for="admin-mfa">6-digit MFA code</label>
+          <input id="admin-mfa" class="otp-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+        </div>
+        <button id="admin-sign-in" class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
+        <a class="back-link" href="/">← Back to Pashu Mitra</a>
+      </form>
+      <aside class="auth-card auth-audit"><strong>Security and audit log</strong><p>Authentication attempts are recorded in the security log.</p></aside>
+    </div>
+  </section>
+
+  <!-- ============ ADMIN DASHBOARD ============ -->
+  <section id="admin-view-dash" class="view">
+    <div class="admin-shell">
+      <div class="admin-sidebar">
+        <div class="admin-brand">
+          <img src="/assets/brand/pashu-mitra-logo-mono.svg" alt="" width="32" height="32" onerror="this.hidden = true; this.nextElementSibling.hidden = false">
+          <span class="admin-brand-fallback" aria-hidden="true" hidden>🛡️</span>
+          <div>Pashu Mitra <span>Admin</span></div>
+        </div>
+        <nav class="admin-nav" aria-label="Admin sections">
+          <button class="admin-nav-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+          <button class="admin-nav-btn" data-tab="vets" onclick="switchTab('vets')">Vet verification</button>
+          <button class="admin-nav-btn" data-tab="reports" onclick="openReportsPanel('cases')">Reports &amp; alerts</button>
+          <button class="admin-nav-btn" data-tab="facilities" onclick="switchTab('facilities')">Facilities</button>
+          <button class="admin-nav-btn" data-tab="users" onclick="switchTab('users')">Users</button>
+          <button class="admin-nav-btn" data-tab="security" onclick="switchTab('security')">Security events</button>
+          <button class="admin-nav-btn" data-tab="audit" onclick="switchTab('audit')">Audit &amp; exports</button>
+        </nav>
+        <div class="admin-sidebar-footer">
+          <strong id="admin-name-display">Admin</strong>
+          <button class="btn btn-ghost admin-theme-toggle" onclick="toggleAdminTheme()">Dark mode</button>
+          <button class="btn btn-ghost" onclick="adminLogout()">Log out</button>
+        </div>
+      </div>
+
+      <main class="admin-main">
+        <!-- OVERVIEW -->
+        <div class="admin-tab" id="tab-overview">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Overview</h1>
+            <span id="admin-runtime-mode" class="admin-runtime-mode" hidden></span>
+          </div>
+          <div id="admin-overview-error" role="alert"></div>
+          <div class="admin-work-grid">
+            <section class="admin-work-panel" aria-labelledby="admin-active-heading">
+              <header><h2 id="admin-active-heading">Active cases</h2><button class="tbl-btn" onclick="openActiveReports()">View active cases</button></header>
+              <div id="admin-active-work" aria-live="polite"></div>
+            </section>
+            <section class="admin-work-panel" aria-labelledby="admin-pending-heading">
+              <header><h2 id="admin-pending-heading">Pending vet reviews</h2><button class="tbl-btn" onclick="openPendingVets()">View queue</button></header>
+              <div id="admin-pending-work" aria-live="polite"></div>
+            </section>
+          </div>
+          <h2 class="admin-section-heading">Reporting trends</h2>
+          <div class="admin-charts-grid" id="admin-charts-grid"></div>
+          <h2 class="admin-section-heading">Registry totals</h2>
+          <div class="admin-stats-grid" id="admin-stats-grid"></div>
+        </div>
+
+        <!-- VET VERIFICATION -->
+        <div class="admin-tab" id="tab-vets" style="display:none">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Vet verification queue</h1>
+            <select id="vet-status-filter" aria-label="Veterinarian verification status" onchange="loadVets()">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="verified">Verified</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="admin-table-scroll" id="vets-list" role="region" aria-label="Vet verification queue" tabindex="0"><table class="admin-table" id="vets-table"></table></div>
+        </div>
+
+        <div class="admin-tab" id="tab-vet-review" style="display:none">
+          <button class="tbl-btn" type="button" onclick="switchTab('vets')">← Back to verification queue</button>
+          <h1 class="subhead" id="admin-vet-review-heading" tabindex="-1">Credential review</h1>
+          <div id="admin-vet-review"></div>
+        </div>
+
+        <!-- USERS -->
+        <div class="admin-tab" id="tab-users" style="display:none">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Users</h1>
+            <div class="admin-actions">
+              <input id="user-search" aria-label="Search name or phone" placeholder="Search name or phone…" oninput="loadUsers()">
+              <select id="user-role-filter" aria-label="User role" onchange="loadUsers()">
+                <option value="">All roles</option><option value="farmer">Farmer</option><option value="vet">Vet</option>
+              </select>
+              <select id="user-status-filter" aria-label="Account status" onchange="loadUsers()"><option value="">All statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select>
+              <button class="btn btn-ghost" onclick="exportData('users', this)">Export CSV</button>
+            </div>
+          </div>
+          <div class="admin-table-scroll" role="region" aria-label="User accounts" tabindex="0"><table class="admin-table" id="users-table"></table></div>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="admin-tab" id="tab-reports" style="display:none">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Reports &amp; alerts</h1>
+            <button class="btn btn-gold" onclick="openAdvisory()">Publish advisory</button>
+          </div>
+          <div class="admin-segments" role="group" aria-label="Reports and alerts view">
+            <button class="tbl-btn" id="show-admin-cases" type="button" aria-pressed="true" onclick="openReportsPanel('cases')">Case reports</button>
+            <button class="tbl-btn" id="show-admin-advisories" type="button" aria-pressed="false" onclick="openReportsPanel('advisories')">Published advisories</button>
+          </div>
+          <div id="admin-cases-panel">
+            <div class="admin-tab-head">
+            <div class="admin-actions">
+              <select id="rep-risk-filter" aria-label="Risk level" onchange="loadReports()"><option value="">All risk levels</option><option value="critical">Critical</option><option value="high">High</option><option value="moderate">Moderate</option><option value="low">Low</option></select>
+              <select id="rep-status-filter" aria-label="Report status" onchange="loadReports()"><option value="">All statuses</option><option value="active">Active cases</option><option value="new">New</option><option value="under_review">Under Review</option><option value="vet_assigned">Vet Assigned</option><option value="visited">Visited</option><option value="resolved">Resolved</option></select>
+              <input id="rep-village-filter" aria-label="Filter by village" placeholder="Village…" oninput="loadReports()">
+              <button class="btn btn-ghost" onclick="exportData('reports', this)">Export CSV</button>
+            </div>
+            </div>
+            <div class="admin-table-scroll" role="region" aria-label="Disease reports" tabindex="0"><table class="admin-table" id="reports-table"></table></div>
+          </div>
+          <div id="admin-advisories-panel" class="stack" hidden></div>
+        </div>
+
+        <!-- FACILITIES -->
+        <div class="admin-tab" id="tab-facilities" style="display:none">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Facilities</h1>
+            <div class="admin-actions">
+              <input id="facility-search" aria-label="Search facilities" placeholder="Search name or address" oninput="renderFacilities()">
+              <select id="facility-type-filter" aria-label="Facility type" onchange="renderFacilities()"><option value="">All types</option><option value="government">Government</option><option value="private">Private</option></select>
+              <button class="btn btn-gold" onclick="openAddFacility()">Add facility</button>
+            </div>
+          </div>
+          <div class="admin-table-scroll" id="facilities-list" role="region" aria-label="Veterinary facilities" tabindex="0"><table class="admin-table" id="facilities-table"></table></div>
+        </div>
+
+        <!-- AUDIT LOG -->
+        <div class="admin-tab" id="tab-audit" style="display:none">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Audit &amp; exports</h1>
+            <div class="admin-actions" role="group" aria-label="Download CSV">
+              <button class="btn btn-ghost" onclick="exportData('users', this)">Users CSV</button>
+              <button class="btn btn-ghost" onclick="exportData('reports', this)">Reports CSV</button>
+              <button class="btn btn-ghost" onclick="exportData('bharat_pashudhan', this)">Bharat Pashudhan CSV</button>
+              <button class="btn btn-ghost" onclick="exportData('nadres', this)">NADRES CSV</button>
+            </div>
+          </div>
+          <div class="admin-table-scroll" role="region" aria-label="Audit log" tabindex="0"><table class="admin-table" id="audit-table"></table></div>
+        </div>
+
+        <!-- SECURITY EVENTS -->
+        <div class="admin-tab" id="tab-security" style="display:none">
+          <div class="admin-tab-head">
+            <h1 class="subhead">Security events</h1>
+            <div class="admin-actions">
+              <input type="date" id="security-date-filter" aria-label="Event date" onchange="renderSecurityEvents()">
+              <select id="security-type-filter" aria-label="Event type" onchange="renderSecurityEvents()"><option value="">All event types</option></select>
+              <button class="btn btn-ghost" onclick="loadSecurityEvents()">Refresh</button>
+            </div>
+          </div>
+          <p class="muted">Latest 100 recorded security events.</p>
+          <div class="admin-table-scroll" role="region" aria-label="Security events" tabindex="0"><table class="admin-table security-events-table" id="security-events-table"></table></div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+</div>
+
+<dialog class="modal-box admin-modal" id="modal-box" aria-labelledby="admin-modal-title"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script defer src="/js/admin.js"></script>
+</body>
+</html>

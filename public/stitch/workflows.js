@@ -1,0 +1,454 @@
+'use strict';
+(async function () {
+  const page = Number(location.pathname.match(/(\d+)\.html$/)?.[1]);
+  if (page < 5 || page > 36 || !await stitchReady) return;
+  const $ = s => document.querySelector(s);
+  const all = s => Array.from(document.querySelectorAll(s));
+  const content = $('main > div') || $('main');
+  if (!content) return;
+  const blocks = Array.from(content.children);
+  const E = escapeHtml;
+  const label = s => String(s ?? '').replaceAll('_', ' ');
+  const value = id => document.getElementById(id)?.value.trim() || '';
+  const request = page >= 29 ? stitchAdminApi : api;
+  const draftKey = 'pm_stitch_report';
+  const read = (key, fallback, store = sessionStorage) => JSON.parse(store.getItem(key) || JSON.stringify(fallback));
+  const outbox = () => 'pm_stitch_queue_' + Auth.user.id;
+  const draft = read(draftKey, {});
+  const update = values => {
+    Object.assign(draft, values);
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+  };
+  const route = (n, id) => {
+    const url = new URL('/stitch/' + String(n).padStart(2, '0') + '.html', location.origin);
+    if (id) url.searchParams.set('id', id);
+    location.assign(url);
+  };
+  const selectedId = new URLSearchParams(location.search).get('id');
+  const act = (el, fn) => {
+    if (!el) return;
+    el.onclick = async event => {
+      event.preventDefault();
+      if (el.dataset.working) return;
+      el.dataset.working = 'yes';
+      try { await fn(); } catch (error) { message(error.message); }
+      finally { delete el.dataset.working; }
+    };
+  };
+  function message(text) {
+    let el = $('#workflow-message');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'workflow-message';
+      el.setAttribute('role','alert');
+      el.style.cssText = 'position:fixed;z-index:100;bottom:82px;left:50%;transform:translateX(-50%);max-width:95vw;background:#1b2559;color:white;padding:12px 18px;border-radius:8px';
+      document.body.append(el);
+    }
+    el.textContent = text;
+    clearTimeout(el.timer);
+    el.timer = setTimeout(() => el.remove(), 7000);
+  }
+  const card = (heading, inner) => '<section class="bg-surface-container-lowest p-4 rounded-xl shadow-sm space-y-3"><h2 class="text-primary font-bold">' + E(heading) + '</h2>' + inner + '</section>';
+  const button = (text, action) => '<button type="button" data-action="' + E(action) + '" class="bg-primary-container text-on-primary rounded-lg px-4 py-3 font-semibold">' + E(text) + '</button>';
+  const field = (name,title,type='text',required=false) => '<label class="block font-semibold">' + E(title) + '<input class="block w-full bg-surface-container-low rounded-lg p-3" name="' + E(name) + '" type="' + E(type) + '"' + (required?' required':'') + '></label>';
+  const summary = entries => entries.filter(([,v])=>v!==null && v!==undefined && v!=='').map(([k,v])=>'<p><strong>'+E(k)+'</strong> '+E(v)+'</p>').join('');
+  const action = (key, fn) => all('[data-action="'+key+'"]').forEach(el=>act(el,fn));
+  const jump = (title,n,id) => '<a class="inline-block underline font-semibold text-primary p-2" href="/stitch/'+String(n).padStart(2,'0')+'.html'+(id?'?id='+encodeURIComponent(id):'')+'">'+E(title)+'</a>';
+  function replace(title, html) {
+    content.innerHTML = '<h1 class="text-primary font-bold text-2xl">'+E(title)+'</h1>'+html;
+  }
+  const submitForm = (id,fn) => {
+    const form = document.getElementById(id);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if(form.dataset.working) return;
+      form.dataset.working='yes';
+      try { await fn(Object.fromEntries(new FormData(form))); } catch(err) { message(err.message); }
+      finally { delete form.dataset.working; }
+    };
+  };
+  const day = v => v ? new Date(v).toLocaleString() : '';
+  const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Risk',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',dest,r.id))).join('') || card('Cases','<p>No cases found.</p>');
+  const bind = (regex,fn,scope='button,a') => all(scope).filter(x=>regex.test(x.textContent.trim())).forEach(x=>act(x,fn));
+  async function logout() {
+    await request('/auth/logout',{method:'POST'});
+    for(const key of page>=29?['pm_admin_user','pm_admin_token']:['pm_user','pm_token']) localStorage.removeItem(key);
+    sessionStorage.removeItem(draftKey);route(page>=29?4:1);
+  }
+  const adminPages=['Overview','Vet Verifications','Reports & Alerts','Facilities Registry','User Management','Security Events','Audit & Exports'];
+  for(const el of all('aside a,nav a,header a,nav button,header button')) {
+    const text=el.textContent.trim();
+    let n;
+    if(page>=29){
+      const i=adminPages.findIndex(v=>text.includes(v));
+      if (i >= 0) {
+        n = [29,30,32,33,34,35,36][i];
+        if (i === 1) for (const badge of el.querySelectorAll('span')) {
+          if (/^\s*\d+ Pending\s*$/i.test(badge.textContent)) badge.remove();
+        }
+      }
+      if(/Sign Out/i.test(text))act(el,logout);
+    }else if(page>=23){
+      if(/Queue|Officer/.test(text)) n=23;
+      if(/Route/.test(text)) n=24;
+      if(/Rx \/ Drug/.test(text)) act(el,()=>message('Open a case to record treatment.'));
+    }else {
+      if(/Home|^gite$/.test(text)) n=5;
+      if(/My Cases/.test(text)) n=14;
+      if(/My Herd/.test(text)) n=16;
+      if(/Find Vet/.test(text)) n=18;
+    }
+    if (n) {
+      if (el.tagName === 'A') el.href = stitchURL(n);
+      act(el,()=>route(n));
+      if (n === page) el.setAttribute('aria-current','page');
+    }
+  }
+  const back={6:5,7:6,8:7,9:8,10:9,11:10,12:5,13:5,15:14,17:16,19:5,20:5,21:5,22:5,25:23,26:25,27:25,28:23};
+  if(back[page])bind(/^arrow_back/,()=>route(back[page],page>=25?selectedId:null),'header button,main button,main a');
+  function newReport(animal) {
+    sessionStorage.removeItem(draftKey);
+    sessionStorage.setItem(draftKey,JSON.stringify({ownerId:Auth.user.id,clientRequestId:crypto.randomUUID(),animalType:animal?.animalType,animalId:animal?.id}));
+    route(6);
+  }
+  async function reportSubmit() {
+    if(!draft.animalType || !draft.symptoms?.length) throw new Error('Choose an animal and symptoms first.');
+    if(draft.ownerId && draft.ownerId!==Auth.user.id) throw new Error('Start a new report for this account.');
+    if(!draft.clientRequestId)update({clientRequestId:crypto.randomUUID(),ownerId:Auth.user.id});
+    try {
+      const {report}=await api('/reports',{method:'POST',body:draft});
+      sessionStorage.removeItem(draftKey);
+      route(12,report.id);
+    } catch(e) {
+      if(e.status || !(e instanceof TypeError))throw e;
+      const pending=read(outbox(),[],localStorage);
+      if(!pending.some(item=>item.clientRequestId===draft.clientRequestId)) pending.push(draft);
+      localStorage.setItem(outbox(),JSON.stringify(pending));
+      sessionStorage.removeItem(draftKey);
+      route(13);
+    }
+  }
+  async function sync() {
+    const key=outbox();
+    for(const item of read(key,[],localStorage)) {
+      await api('/reports',{method:'POST',body:item});
+      localStorage.setItem(key,JSON.stringify(read(key,[],localStorage).filter(r=>r.clientRequestId!==item.clientRequestId)));
+    }
+    route(14);
+  }
+  try {
+    if(page===5){
+      const {reports}=await api('/reports').catch(error => { if (!(error instanceof TypeError)) throw error; return {reports:[]}; });
+      blocks[0].innerHTML = '<h1 class="text-primary font-bold text-xl">Namaskar, ' + E(Auth.user.name) + '</h1>' +
+        button('Notifications','notifications');
+      action('notifications', async () => {
+        const {notifications} = await api('/notifications');
+        message(notifications[0]?.message || 'No notifications.');
+      });
+      act(blocks[1],()=>newReport());
+      blocks[2].remove();
+      blocks[3].innerHTML=card('Latest case',reports[0]?summary([['Animal',reports[0].animalType],['Status',label(reports[0].status)]])+jump('View case',15,reports[0].id):'<p>Your submitted reports will appear here.</p>');
+      bind(/Weather & Herd Care|View Tips/,()=>route(19));bind(/Disease Alerts/,()=>route(20));bind(/Medicine Info/,()=>route(21));
+      blocks[5].remove(); act(blocks[6],()=>route(22));
+
+      blocks[0].insertAdjacentHTML('beforeend',' '+button('Sign out','logout')); action('logout',logout);
+    }
+    if(page===6){
+      if(draft.ownerId!==Auth.user.id){sessionStorage.removeItem(draftKey); Object.keys(draft).forEach(k=>delete draft[k]);update({ownerId:Auth.user.id,clientRequestId:crypto.randomUUID()});}
+      const {animals}=await api('/animals').catch(error => { if (!(error instanceof TypeError)) throw error; return {animals:[]}; });
+      const select=$('#herd-select');
+      select.replaceChildren(new Option('Select a registered animal',''),...animals.map(a=>new Option(a.animalName || a.pashuAadhaarTag || a.animalType,a.id)));
+      $('#selected-badge')?.remove();blocks[5].remove();blocks[4].remove();
+      function choose(type,id){
+        update({animalType:type,animalId:id||null}); select.value=id||'';
+        all('#species-grid button').forEach(b=>{const active=b.id.endsWith('-'+type);b.style.outline=active?'3px solid #1b2559':'';b.setAttribute('aria-pressed',active);b.querySelectorAll('.absolute').forEach(x=>x.hidden=!active);});
+        $('#continue-button').disabled=!type;
+      }
+      select.onchange=()=>{const a=animals.find(item=>item.id===select.value);choose(a?.animalType,a?.id);};
+      all('#species-grid button').forEach(b=>act(b,()=>choose(b.id.replace('species-btn-','')))); choose(draft.animalType,draft.animalId);
+      act($('#continue-button'),()=>route(7));
+    }
+    if(page===7){
+      blocks[0].textContent='Step 2 of 6 · '+label(draft.animalType);
+      [blocks[3],blocks[4],blocks[6]].forEach(b=>b.remove());
+      const ids=['fever','limping','mouth_blisters','not_eating','breathing_problem','diarrhea','swelling_body','less_milk'];
+      const checks=all('#symptoms-grid input');checks.forEach((x,i)=>{x.checked=draft.symptoms?.includes(ids[i])||false; x.onchange=()=>x.closest('label').style.outline=x.checked?'2px solid #1b2559':''; x.onchange();});
+      const notes=$('#symptom-notes');notes.value=draft.otherSymptomText||'';
+      bind(/Continue to Duration/,()=>{const symptoms=ids.filter((_,i)=>checks[i].checked); if(notes.value.trim())symptoms.push('other');if(!symptoms.length)throw new Error('Select or describe a symptom.');update({symptoms,otherSymptomText:notes.value.trim()});route(8);});
+    }
+    if(page===8){
+      blocks[1].textContent=label(draft.animalType)+' · '+(draft.symptoms||[]).map(label).join(', '); blocks[6].remove(); $('#gestation-drawer')?.remove();
+      const durations=['today','2_3_days','more_than_3_days','more_than_week'];
+      const options=all('input[name=duration]');
+      options.forEach((x,i)=>{x.checked=draft.duration===durations[i];x.onchange=()=>options.forEach(a=>a.closest('label').style.outline=a.checked?'2px solid #1b2559':'');});
+      bind(/Continue to Photo/,()=>{const duration=durations[options.findIndex(x=>x.checked)];if(!duration)throw new Error('Select a duration.');update({duration,pregnant:$('input[name=pregnancy_status]:checked')?.value==='pregnant'});route(9);});
+    }
+    if(page===10){
+      [blocks[3],blocks[4],blocks[7]].forEach(b=>b.remove());
+      const district=$('#districtSelect'); const input=document.createElement('input');input.id=district.id;input.className=district.className;district.replaceWith(input);
+      for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) document.getElementById(id).value=draft[key] || '';
+      $('#coordsDisplay').textContent=Number.isFinite(draft.lat)?draft.lat.toFixed(4)+', '+draft.lng.toFixed(4):'No coordinates selected';
+      act($('#gpsBtn'),()=>new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(({coords})=>{update({lat:coords.latitude,lng:coords.longitude});$('#coordsDisplay').textContent=coords.latitude.toFixed(4)+', '+coords.longitude.toFixed(4);resolve();},()=>reject(new Error('Location unavailable. Enter the village and district.')),{enableHighAccuracy:true,timeout:12000})));
+      act($('#continueBtn'),()=>{update({village:value('villageInput'),district:value('districtSelect'),state:value('stateInput'),panchayat:value('panchayatInput'),landmark:value('landmarkInput')});route(11);});
+    }
+    if(page===11){
+      blocks[0].textContent='Step 6 of 6 · Review case details before sending'; blocks[1].remove();blocks[3].remove();blocks[4].remove();$('#btn-test-offline')?.remove();
+      blocks[2].innerHTML=[['Animal',draft.animalType,6],['Symptoms',(draft.symptoms||[]).map(label).join(', '),7],['Duration',label(draft.duration),8],['Photo',draft.photoData?'Attached':'None',9],['Location',[draft.village,draft.district,draft.state].filter(Boolean).join(', ')||'Unspecified',10]].map(([k,v,n])=>card(k,E(v||'')+' '+jump('Edit',n))).join('');
+      act($('#btn-submit-main'),reportSubmit);
+    }
+    if([12,15,25].includes(page)){
+      if(!selectedId){route(page>=23?23:14);return;}
+      const {report:r}=await api('/reports/'+encodeURIComponent(selectedId));
+      const uploaded = safePhotoSrc(r.photoUrl);
+      const hasPhoto = uploaded.startsWith('/uploads/');
+      const photoPanel = hasPhoto ? card('Case photo',button('Show attached photo','view-photo')+'<div id="case-photo"></div>') : '';
+      const title=page===12?'Report submitted':page===28?'Case record':'Case dossier';
+      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Risk',r.riskLevel],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
+      action('view-photo', async () => {
+        const response = await fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}});
+        if (!response.ok) throw new Error('Could not load the case photo.');
+        const url = URL.createObjectURL(await response.blob());
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = 'Attached animal photo';
+        image.addEventListener('load', () => URL.revokeObjectURL(url), {once:true});
+        image.addEventListener('error', () => URL.revokeObjectURL(url), {once:true});
+        $('#case-photo').replaceChildren(image);
+      });
+    }
+    if (page === 25) {
+      action('assign-self', async () => {
+        const {vet} = await api('/vets/me/profile');
+        await api('/reports/' + encodeURIComponent(selectedId) + '/assign', {method:'PATCH',body:{vetId:vet.id}});
+        route(25,selectedId);
+      });
+    }
+    if(page===13){
+      const pending=read(outbox(),[],localStorage);
+      replace(pending.length?'Saved on this phone':'Outbox',card('Awaiting sync',E(pending.length)+' reports. '+button('Sync now','sync'))+jump('My cases',14)+jump('Home',5));action('sync',sync);
+    }
+    if(page===14){
+      const {reports}=await api('/reports');const pending=read(outbox(),[],localStorage);
+      replace('My cases',card('Case status',button('All','all')+' '+button('Active','active')+' '+button('Resolved','resolved')+' '+jump('Outbox ('+pending.length+')',13))+'<div id="report-list"></div>'+button('Report sick animal','new'));
+      const render=key=>$('#report-list').innerHTML=listCases(reports.filter(r=>key==='all'||(r.status==='resolved')===(key==='resolved')),15);
+      for(const key of ['all','active','resolved'])action(key,()=>render(key));render('all');action('new',()=>newReport());
+    }
+    if(page===16){
+      const {animals}=await api('/animals');
+      replace('My herd',jump('Add animal',17)+animals.map((a,i)=>card(a.animalName||a.animalType,summary([['Species',a.animalType],['Tag',a.pashuAadhaarTag],['Age',a.age]])+button('Report sickness','animal-'+i))).join('')+(animals.length?'':card('Herd registry','Add your first animal.')));
+      animals.forEach((a,i)=>action('animal-'+i,()=>newReport(a)));
+    }
+    if(page===17){
+      const form=$('#add-animal-form'); let species, units='years';
+      const buttons=all('#species-selector button'); buttons.forEach((b,i)=>act(b,()=>{species=['cow','buffalo','goat','sheep','pig','poultry'][i];buttons.forEach(el=>el.style.outline=el===b?'3px solid #1b2559':'');}));
+      all('#age-unit-selector button').forEach((b,i)=>act(b,()=>{units=i?'months':'years';all('#age-unit-selector button').forEach(el=>el.style.outline=el===b?'2px solid #1b2559':'');}));
+      for(const id of ['tag-input','breed-input','age-input','vac-date']){const el=document.getElementById(id);el.value='';el.required=false;} $('#tag-input').removeAttribute('pattern');
+      $('input[name=pregnancy][value=not_pregnant]').checked = true;
+      bind(/^Cancel$/,()=>route(16));
+      submitForm(form.id,async()=>{if(!species)throw new Error('Select an animal species.');const age=value('age-input');await api('/animals',{method:'POST',body:{animalType:species,animalName:value('animal-name'),pashuAadhaarTag:value('tag-input').replace(/\s/g,''),age:age?Number(age)/(units==='months'?12:1):null,gender:$('input[name=sex]:checked')?.value,pregnancyStatus:$('input[name=pregnancy]:checked')?.value==='pregnant',lastVaccinationDate:value('vac-date')||null}});route(16);});
+    }
+    if (page === 19) {
+      replace('Weather and herd care', card('Ask about routine care',
+        '<form id="care-question">' + field('message', 'Your question', 'text', true) +
+        '<button class="underline">Get guidance</button></form><p role="status" id="care-answer"></p>') + jump('Home', 5));
+      submitForm('care-question', async ({message: question}) => {
+        const data = await api('/ai/climate-chat', {method:'POST',body:{message:question, ...Auth.user.location}});
+        $('#care-answer').textContent = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
+      });
+    }
+    if (page === 20) {
+      const {alerts} = await api('/alerts');
+      replace('Disease alerts', alerts.map(a => card(a.disease, summary([['Area',a.area],['Notice',a.precautions?.join(' ')],['Published',day(a.createdAt)]]))).join('') ||
+        card('Alerts', '<p>No advisories have been published.</p>'));
+    }
+    if (page === 21 || page === 22) {
+      replace(page === 21 ? 'Medicine information' : 'Emergency help',
+        card(page === 21 ? 'Veterinary treatment' : 'Contact veterinary help',
+          '<p>Contact a veterinarian for an assessment and instructions specific to your animal.</p>' +
+          '<a class="underline" href="tel:1962">Call 1962</a> ' + jump('Find a vet',18) + jump('Report sick animal',6)));
+    }
+    if (page === 23) {
+      const {vet} = await api('/vets/me/profile');
+      const profile = card('Clinic profile · ' + label(vet.verificationStatus),
+        '<form id="clinic-profile">' + field('clinic','Clinic name') + field('address','Clinic address') +
+        field('qualification','Qualification') + field('licenseNumber','Registration number') +
+        field('lat','Clinic latitude') + field('lng','Clinic longitude') + '<button class="underline">Save profile</button></form>');
+      const {reports} = vet.verificationStatus === 'verified' ? await api('/reports') : {reports:[]};
+      blocks[0].innerHTML = '<h1 class="text-primary font-bold text-2xl">Veterinary triage queue</h1>' +
+        '<p>' + E(vet.name) + '</p>' + profile + button('Sign out','logout');
+      blocks[2].innerHTML = vet.verificationStatus === 'verified' ? jump('Field map',24) + jump('Publish advisory',27) +
+        '<details><summary>Log a phone-in report</summary><form id="phone-in-report">' +
+        field('farmerName','Farmer name','text',true) + field('farmerPhone','Farmer mobile','tel',true) +
+        '<label>Species <select name="animalType">' +
+        ['cow','buffalo','goat','sheep','pig','poultry'].map(species => '<option>'+species+'</option>').join('') +
+        '</select></label>' + field('otherSymptomText','Symptoms described','text',true) + field('village','Village') +
+        field('district','District') + '<button class="underline">Save report</button></form></details>' : '';
+      if ($('#phone-in-report')) submitForm('phone-in-report', async (body) => {
+        const {report} = await api('/reports/phone-in',{method:'POST',body:{...body,symptoms:['other']}});
+        route(25,report.id);
+      });
+      const queue = document.createElement('div');
+      queue.className = 'space-y-3';
+      blocks[2].after(queue);
+      blocks.slice(3).forEach(block => block.remove());
+      const filters = [
+        ['All cases', () => true],
+        ['Emergency', r => ['critical','high'].includes(r.riskLevel) && r.status !== 'resolved'],
+        ['Scheduled', r => r.status === 'vet_assigned'],
+        ['Attended', r => ['visited','resolved'].includes(r.status)],
+      ];
+      const filterButtons = [...blocks[1].querySelectorAll('button')];
+      function showQueue(index) {
+        queue.innerHTML = vet.verificationStatus === 'verified'
+          ? listCases(reports.filter(filters[index][1]), 25)
+          : card('Verification required', '<p>Your administrator must verify your credentials before cases appear.</p>');
+        filterButtons.forEach((tab, i) => {
+          tab.setAttribute('aria-pressed', String(i === index));
+          tab.classList.toggle('bg-primary', i === index);
+          tab.classList.toggle('bg-surface-container', i !== index);
+          tab.classList.toggle('text-on-primary', i === index);
+          tab.classList.toggle('text-on-surface', i !== index);
+        });
+      }
+      filterButtons.forEach((tab,i) => {
+        tab.textContent = filters[i][0] + ' (' + reports.filter(filters[i][1]).length + ')';
+        act(tab, () => showQueue(i));
+      });
+      showQueue(0);
+      const form = $('#clinic-profile');
+      for (const name of ['clinic','address','qualification','licenseNumber','lat','lng']) form.elements[name].value = vet[name] ?? '';
+      submitForm(form.id, async (body) => {
+        if (body.lat === '' && body.lng === '') {delete body.lat;delete body.lng;}
+        await api('/vets/me/profile', {method:'PATCH',body});
+        message('Clinic profile saved.');
+      });
+      action('logout',logout);
+    }
+    if (page === 24) {
+      const [{reports},{vet}] = await Promise.all([api('/reports'),api('/vets/me/profile')]);
+      const pinned = reports.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng) && r.status !== 'resolved');
+      const haveStart = Number.isFinite(vet.lat) && Number.isFinite(vet.lng);
+      replace('Field route', '<div id="field-map" style="height:340px" aria-label="Case location map"></div>' +
+        (haveStart ? button('Estimate route from clinic','calculate-route') : '<p>Save your clinic pin to estimate a route.</p>') +
+        '<div id="route-list"></div>' + jump('Triage queue',23));
+      const map = L.map('field-map').setView(haveStart ? [vet.lat,vet.lng] : [21,85], 6);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+      const coords = pinned.map(r => [r.lat,r.lng]);
+      if (haveStart) coords.push([vet.lat,vet.lng]);
+      if (coords.length) map.fitBounds(coords,{maxZoom:13,padding:[24,24]});
+      pinned.forEach(r=>{
+        const tip = document.createElement('span');
+        tip.textContent = [r.animalType,r.village].filter(Boolean).join(' · ');
+        L.circleMarker([r.lat,r.lng],{radius:7}).bindTooltip(tip).addTo(map);
+      });
+      const render = list => { $('#route-list').innerHTML = listCases(list,25); };
+      render(pinned);
+      let path;
+      action('calculate-route',async()=>{
+        const reportIds = pinned.slice(0,15).map(row=>row.id);
+        if (!reportIds.length) throw new Error('There are no open cases with coordinates.');
+        const result = await api('/dispatch/optimize-route',{method:'POST',body:{reportIds,startLat:vet.lat,startLng:vet.lng}});
+        const ordered = result.stops.map(id=>pinned.find(row=>row.id===id)).filter(Boolean);
+        path?.remove();
+        path = L.polyline([[vet.lat,vet.lng],...ordered.map(row=>[row.lat,row.lng])],{dashArray:'8 6'}).addTo(map);
+        render(ordered);
+        message('Stops estimated from straight-line distances. Check local roads before travel.');
+      });
+    }
+    if (page === 26 || page === 28) {
+      if (!selectedId) throw new Error('Open a case from the triage queue first.');
+      const endpoint = '/reports/' + encodeURIComponent(selectedId);
+      const {report} = await api(endpoint);
+      const closure = page === 28;
+      replace(closure ? 'Case closure' : 'Treatment record', card(label(report.animalType),
+        summary([['Status',label(report.status)],['Veterinary instructions',report.clinicalNote?.text]]) +
+        '<form id="case-note">' + (closure ? '<p>Resolve this case after completing the veterinary review.</p>' :
+          '<label class="block">Veterinarian’s instructions<textarea maxlength="2000" class="block w-full rounded bg-surface-container-low p-3" name="clinicalNote" required></textarea></label>') +
+        '<button class="underline">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id));
+      submitForm('case-note', async (body) => {
+        await api(endpoint,{method:'PATCH',body:{...body,status:closure?'resolved':'visited'}});
+        route(25,report.id);
+      });
+    }
+    if (page === 27) {
+      replace('Publish advisory', card('Veterinary advisory',
+        '<form id="alert-form">'+field('title','Advisory title','text',true)+field('disease','Condition or concern','text',true)+field('area','Area','text',true)+field('message','Public message','text',true)+
+        '<label>Severity <select name="severity"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
+        '<button class="underline">Publish</button></form>')+jump('Triage queue',23));
+      submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
+    }
+    if (page === 29) {
+      const [cases, vets] = await Promise.all([request('/reports'),request('/admin/vets')]);
+      const pending = vets.vets.filter(v=>v.verificationStatus==='pending');
+      const urgent = cases.reports.filter(r=>r.status !== 'resolved' && ['high','critical'].includes(r.riskLevel));
+      blocks[0].innerHTML = '<h1 class="text-primary font-bold text-2xl">Administration overview</h1>' +
+        '<div>'+jump('Review veterinarians',30)+jump('Reports and alerts',32)+jump('Audit and exports',36)+button('Sign out','logout')+'</div>';
+      blocks[1].children[0].innerHTML = '<h2 class="text-primary font-bold">Active triage</h2>' + listCases(urgent.slice(0,6),32);
+      blocks[1].children[1].innerHTML = '<h2 class="text-primary font-bold">Pending veterinarian review</h2>' +
+        (pending.map(v=>card(v.name,summary([['Clinic',v.clinic]])+jump('Review credentials',31,v.id))).join('') || '<p>No pending reviews.</p>');
+      blocks[2].innerHTML = card('Registry activity',summary([['Reports',cases.reports.length],['Vets',vets.vets.length],['Awaiting review',pending.length]]));
+      blocks[3].remove();
+      action('logout',logout);
+    }
+    if (page === 30) {
+      const {vets} = await request('/admin/vets');
+      replace('Veterinarian verification queue',vets.map(v=>card(v.name,summary([['Status',v.verificationStatus],['Clinic',v.clinic]])+jump('Review credentials',31,v.id))).join('') ||
+        card('Verifications','<p>No veterinarian records.</p>'));
+    }
+    if (page === 31) {
+      if (!selectedId) return route(30);
+      const endpoint = '/admin/vets/'+encodeURIComponent(selectedId);
+      const {vet} = await request(endpoint);
+      replace('Credential review',card(vet.name,summary([['Status',vet.verificationStatus],['Qualification',vet.qualification],['License',vet.licenseNumber],['Clinic',vet.clinic],['Address',vet.address]])+
+        '<form id="vet-review"><label>Decision <select name="status"><option value="">Select</option><option>verified</option><option>rejected</option><option>pending</option></select></label> '+
+        field('reason','Review note')+'<button class="underline">Save decision</button></form>')+jump('Verification queue',30));
+      $('#vet-review select').required = true;
+      submitForm('vet-review',async body=>{await request(endpoint+'/status',{method:'PATCH',body});route(30);});
+    }
+    if (page === 32) {
+      const [{reports},{alerts}] = await Promise.all([request('/reports'),request('/alerts')]);
+      const report = selectedId && reports.find(row=>row.id===selectedId);
+      replace('Reports and alerts',report ? card(label(report.animalType),summary([['Case',report.id],['Status',report.status],['Location',report.village],['Symptoms',report.symptoms?.map(label).join(', ')]]))+jump('All reports',32)
+        : listCases(reports,32) + alerts.map(a=>card(a.disease,summary([['Area',a.area],['Message',a.precautions?.join(' ')]]))).join(''));
+    }
+    if (page === 33) {
+      const {facilities} = await request('/admin/facilities');
+      replace('Facilities registry',card('Add a clinic','<form id="facility-form">'+field('name','Clinic name','text',true)+field('address','Address','text',true)+field('phone','Phone')+
+        field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button class="underline">Save clinic</button></form>')+
+        facilities.map(f=>card(f.name,summary([['Address',f.address],['Type',f.type],['Phone',f.phone]]))).join(''));
+      submitForm('facility-form',async body=>{await request('/admin/facilities',{method:'POST',body});route(33);});
+    }
+    if (page === 34) {
+      const {users} = await request('/admin/users');
+      replace('User management',card('Search accounts','<label>Name or mobile <input type="search" class="block w-full p-3 bg-surface-container-low" id="user-search"></label>')+'<div id="user-results"></div>');
+      const render = (filter) => {
+        const matches = users.filter(u => [u.name,u.phone,u.role].join(' ').toLowerCase().includes(filter.toLowerCase()));
+        $('#user-results').innerHTML = matches.map((u,i)=>card(u.name,summary([['Phone',u.phone],['Role',u.role]])+button(u.disabled?'Reactivate':'Disable','user-'+i))).join('') ||
+        card('Users','<p>No matching accounts.</p>');
+        matches.forEach((u,i)=>action('user-'+i,async()=>{
+          await request('/admin/users/'+encodeURIComponent(u.id)+'/'+(u.disabled?'reactivate':'disable'),{method:'PATCH',body:{}});
+          route(34);
+        }));
+      };
+      $('#user-search').oninput = (event) => render(event.target.value.trim());
+      render('');
+    }
+    if (page === 35 || page === 36) {
+      const security = page === 35;
+      const data = await request(security?'/admin/security-events':'/admin/audit-log');
+      const events = security?data.securityEvents:data.auditLog;
+      replace(security?'Security events':'Audit and exports',(security?'':card('Download CSV',button('Reports CSV','reports')+' '+button('Bharat Pashudhan CSV','bharat_pashudhan')+' '+button('NADRES CSV','nadres'))) +
+        (events.map(e=>card(label(e.action||e.event||e.type),summary([['Actor',e.actor||e.actorRole],['Time',day(e.at||e.timestamp||e.createdAt)]]))).join('') || card('Events','<p>No events recorded.</p>')));
+      for (const type of ['reports','bharat_pashudhan','nadres']) action(type,async()=>{
+        const response = await request('/admin/export?type='+type);
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href=url;link.download=type+'.csv';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      });
+    }
+  } catch (error) {
+    replace('Page unavailable',card('Try again', '<p>'+E(error.message)+'</p>')+jump('Return to dashboard',page>=29?29:page>=23?23:5));
+  }
+})();

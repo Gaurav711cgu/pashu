@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+
+<html data-screen="32" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="/stitch/83e856f2.css" rel="stylesheet"/><script defer="" src="/js/api.js"></script><script defer="" src="/stitch/common.js"></script><script defer="" src="/stitch/workflows.js"></script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="p-space-lg bg-surface-container"><div class="flex items-center gap-space-sm mb-space-xs"><span class="w-2.5 h-2.5 rounded-full bg-secondary-container inline-block"></span><span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">Govt of Odisha</span></div><div class="font-headline-md text-headline-md text-primary tracking-tight">Pashu Mitra</div><div class="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-space-xs">Directorate of Animal Husbandry &amp; Veterinary Services</div></div><nav class="flex flex-col gap-space-xs px-space-md py-space-lg" data-active-classes="bg-primary-container text-on-primary font-bold"><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-label-action text-label-action">Overview</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="vet-verifications" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">verified_user</span><span class="font-label-action text-label-action">Vet Verifications</span></div><span class="px-space-xs py-0.5 rounded-DEFAULT bg-secondary-container text-on-secondary-fixed font-label-code-sm text-label-code-sm">3 Pending</span></a><a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors bg-primary-container text-on-primary font-bold" data-path="reports-and-alerts" href="#"><span class="material-symbols-outlined text-[20px]">warning</span><span class="font-label-action text-label-action">Reports &amp; Alerts</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="facilities-registry" href="#"><span class="material-symbols-outlined text-[20px]">domain</span><span class="font-label-action text-label-action">Facilities Registry</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="user-management" href="#"><span class="material-symbols-outlined text-[20px]">group</span><span class="font-label-action text-label-action">User Management</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="security-events" href="#"><span class="material-symbols-outlined text-[20px]">shield</span><span class="font-label-action text-label-action">Security Events</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="audit-and-exports" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-label-action text-label-action">Audit &amp; Exports</span></a></nav></div><div class="p-space-md bg-surface-container flex flex-col gap-space-sm"><div class="flex items-center gap-space-md"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-on-surface truncate">Dr. S. K. Patnaik</span><span class="font-body-sm text-body-sm text-on-surface-variant truncate">State Director</span></div></div><div class="bg-surface px-space-sm py-space-xs rounded-DEFAULT"><div class="font-label-code-sm text-label-code-sm text-outline uppercase">Jurisdiction</div><div class="font-body-sm text-body-sm text-on-surface font-medium truncate">State HQ, Bhubaneswar / Zone-01</div></div><a class="flex items-center justify-between text-tertiary-container hover:text-error transition-colors pt-space-xs px-space-xs font-label-action text-label-action" data-path="admin-sign-in" href="#"><span class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[18px]">logout</span>Secure Sign Out</span><span class="font-label-code-sm text-label-code-sm text-outline">SCR-04</span></a></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-lg flex-1 max-w-2xl"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm shrink-0"><span class="material-symbols-outlined text-[16px]">corporate_fare</span><span>DAH&amp;VS</span><span class="text-outline-variant">/</span><span class="text-on-surface font-semibold">Console</span></div><div class="relative w-full max-w-md"><span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span><input class="w-full bg-surface-container-lowest pl-9 pr-space-md py-space-xs rounded-DEFAULT text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary-container transition-all" placeholder="Search dockets, license no., facility ID, personnel..." type="text"/></div></div><div class="flex items-center gap-space-lg shrink-0"><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-surface-container-low font-label-code-sm text-label-code-sm text-primary"><span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span><span>NIC Gateway Synced</span><span class="text-outline-variant">·</span><span class="font-semibold">NADRES v2 Live</span></div><button class="flex items-center gap-space-xs px-space-md py-space-xs bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action rounded-DEFAULT transition-colors"><span class="material-symbols-outlined text-[18px]">download</span><span>Quick Export</span></button><button class="relative p-space-xs rounded-DEFAULT text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 w-full px-space-xl bg-surface"><div class="flex flex-col w-full pb-space-xl">
+<!-- Operational Overview Header Strip -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-space-md bg-surface">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm mb-space-xs">
+<span class="px-space-xs py-0.5 rounded-DEFAULT bg-primary-container text-on-primary font-label-code-sm text-label-code-sm tracking-wider uppercase">EPIDEMIOLOGY CELL</span>
+<span class="text-outline-variant font-label-code-sm text-label-code-sm">/</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase tracking-wider">BALASORE DISTRICT · ZONE-03</span>
+</div>
+<div class="font-display-lg text-display-lg text-primary tracking-tight">Active Surveillance &amp; Biosecurity Advisories</div>
+<div class="font-body-md text-body-md text-on-surface-variant mt-1">Real-time syndromic surveillance triage, field MVU dispatch telemetry, and block-level gazetted bulletins.</div>
+</div>
+<!-- Quick Stat Chips & Primary Action -->
+<div class="flex items-center gap-space-md flex-wrap">
+<div class="flex items-center gap-space-md bg-surface-container px-space-md py-space-sm rounded-DEFAULT shadow-sm">
+<div class="flex flex-col">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase">Critical Triage</span>
+<span class="font-headline-md text-headline-md text-error leading-tight font-bold">04 Active</span>
+</div>
+<div class="w-px h-8 bg-surface-variant"></div>
+<div class="flex flex-col">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase">Active MVUs</span>
+<span class="font-headline-md text-headline-md text-primary leading-tight font-bold">12 / 14</span>
+</div>
+</div>
+<button class="flex items-center gap-space-sm px-space-lg py-space-md bg-secondary-container hover:bg-secondary-fixed text-on-secondary-fixed font-label-action text-label-action rounded-DEFAULT shadow-md transition-all" id="openModalBtn">
+<span class="material-symbols-outlined text-[20px]">campaign</span>
+<span>+ Publish New Disease Advisory</span>
+</button>
+</div>
+</div>
+<!-- Real-time Bioclimatic & NADRES Banner -->
+<div class="my-space-md bg-surface-container-low p-space-md rounded-DEFAULT flex flex-col md:flex-row md:items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-DEFAULT bg-tertiary-container flex items-center justify-center text-on-tertiary-container shrink-0">
+<span class="material-symbols-outlined text-[24px]">thermostat</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-code text-label-code text-tertiary-container uppercase">Bioclimatic Alert · THI 81.4</span>
+<span class="px-space-xs py-0.5 rounded-DEFAULT bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-code-sm text-label-code-sm font-semibold">HIGH HEAT STRESS</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Elevated relative humidity (84%) in Remuna coastal fringe. Sahiwal/Crossbred milk depression index elevated by 14.8%.</span>
+</div>
+</div>
+<div class="flex items-center gap-space-lg self-end md:self-auto shrink-0">
+<div class="flex items-center gap-space-xs font-label-code-sm text-label-code-sm text-outline">
+<span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
+<span>ICAR-NIVEDI / NADRES v2 VALIDATED</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-primary font-bold">SYNC: 14:02 IST</span>
+</div>
+</div>
+<!-- Search & Multi-Tier Filter Ledger -->
+<div class="bg-surface-container p-space-md rounded-DEFAULT shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-space-md">
+<!-- Search Field -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[20px]">manage_search</span>
+<input class="w-full bg-surface-container-lowest pl-11 pr-space-md py-space-sm rounded-DEFAULT text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest shadow-sm transition-all" id="surveillanceSearch" placeholder="Search by Docket ID (#OD-BLS-...), Village, Tag No. (3409...), or Symptom..." type="text"/>
+</div>
+<!-- Quick Triage Urgency Filter Buttons -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 lg:pb-0">
+<button class="px-space-md py-space-xs rounded-DEFAULT bg-primary text-on-primary font-label-action text-label-action shrink-0">All Cases (38)</button>
+<button class="px-space-md py-space-xs rounded-DEFAULT bg-surface-container-lowest hover:bg-surface-container-high text-error font-label-action text-label-action shrink-0 shadow-sm flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Critical / Red (4)</span>
+</button>
+<button class="px-space-md py-space-xs rounded-DEFAULT bg-surface-container-lowest hover:bg-surface-container-high text-secondary font-label-action text-label-action shrink-0 shadow-sm flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span>Moderate (11)</span>
+</button>
+<button class="px-space-md py-space-xs rounded-DEFAULT bg-surface-container-lowest hover:bg-surface-container-high text-on-surface-variant font-label-action text-label-action shrink-0 shadow-sm">Resolved (23)</button>
+</div>
+</div>
+<!-- Secondary Facets Strip -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs text-on-surface-variant">
+<div class="flex items-center gap-space-lg flex-wrap">
+<!-- Species Facet -->
+<div class="flex items-center gap-space-xs text-body-sm font-body-sm">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase">Species:</span>
+<select class="bg-surface-container-lowest text-on-surface font-label-action text-label-action px-space-sm py-1 rounded-DEFAULT shadow-sm focus:outline-none cursor-pointer">
+<option>All Species (Bovine, Caprine, Avian)</option>
+<option>Cattle (Bos indicus)</option>
+<option>Buffalo (Bubalus bubalis)</option>
+<option>Goat (Capra hircus)</option>
+<option>Poultry / Backyard Backyard</option>
+</select>
+</div>
+<!-- Administrative Block Facet -->
+<div class="flex items-center gap-space-xs text-body-sm font-body-sm">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase">Block Jurisdiction:</span>
+<select class="bg-surface-container-lowest text-on-surface font-label-action text-label-action px-space-sm py-1 rounded-DEFAULT shadow-sm focus:outline-none cursor-pointer">
+<option>All Blocks (Balasore District)</option>
+<option selected="">Remuna Block (High Surveillance)</option>
+<option>Soro Block</option>
+<option>Nilagiri (Hilly Fringe)</option>
+<option>Bahanaga Block</option>
+</select>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-label-code-sm text-label-code-sm text-outline">Viewing 1-4 of 38 syndromic intakes</span>
+<button class="flex items-center gap-space-xs text-primary font-label-action text-label-action hover:underline">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+<span>Reset View</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Main Dual-Pane Workspace: Surveillance Table & Sliding Detail Drawer -->
+<div class="mt-space-md grid grid-cols-12 gap-space-lg items-start">
+<!-- Left: Surveillance Ledger Table -->
+<div class="col-span-12 lg:col-span-7 transition-all duration-300 flex flex-col gap-space-md" id="tableSection">
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-md overflow-hidden">
+<!-- Table Top Ledger Header -->
+<div class="bg-surface-container-high px-space-lg py-space-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">assignment_late</span>
+<span class="font-title-md text-title-md text-primary font-bold">Field Disease Syndromic Dossiers</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant font-medium">REALTIME INGEST: 1962 DISPATCH</span>
+</div>
+<!-- Table Responsive Wrapper -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-code-sm text-label-code-sm uppercase tracking-wider">
+<th class="p-space-md">Docket Ref</th>
+<th class="p-space-md">Species &amp; Pashu Tag</th>
+<th class="p-space-md">Location / GP</th>
+<th class="p-space-md">Triage &amp; Clinical Signs</th>
+<th class="p-space-md">Assigned Unit</th>
+<th class="p-space-md text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant font-body-sm text-body-sm text-on-surface">
+<!-- Active Row 1 (Drawer Open for this) -->
+<tr class="bg-surface-container/60 hover:bg-surface-container cursor-pointer transition-colors" data-export-onclick="selectCase('0842')">
+<td class="p-space-md align-top">
+<div class="font-label-code text-label-code text-primary font-bold">#OD-BLS-2025-0842</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">2h ago · App Report</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md font-semibold text-on-surface">Sahiwal Cow</div>
+<div class="inline-flex items-center gap-1 bg-surface-container-high px-space-xs py-0.5 rounded-DEFAULT mt-1">
+<span class="material-symbols-outlined text-[12px] text-primary">sell</span>
+<span class="font-label-code-sm text-label-code-sm text-primary font-semibold">3409 8812 0041</span>
+</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-md text-body-md font-medium text-on-surface">Nuagan Village</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant">Remuna Block · Ward 04</div>
+</td>
+<td class="p-space-md align-top">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-space-xs py-0.5 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container font-label-code-sm text-label-code-sm font-bold uppercase">Moderate-High</span>
+<span class="font-label-code-sm text-label-code-sm text-error font-semibold">104.2°F</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface line-clamp-2">High fever, acute lameness, bilateral oral foaming &amp; salivation. Suspected vesicular etiology.</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-sm text-body-sm font-medium text-primary">Dr. Sanghamitra Jena</div>
+<div class="inline-flex items-center gap-1 text-secondary font-label-code-sm text-label-code-sm mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+<span>MVU #04 (En Route)</span>
+</div>
+</td>
+<td class="p-space-md align-top text-right">
+<button class="px-space-sm py-1 bg-primary text-on-primary rounded-DEFAULT font-label-action text-label-action hover:bg-primary-container transition-colors shadow-sm">
+                    Open Drawer
+                  </button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors" data-export-onclick="selectCase('0914')">
+<td class="p-space-md align-top">
+<div class="font-label-code text-label-code text-on-surface font-semibold">#OD-SOR-2025-0914</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">Yesterday · MVU IVR</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md font-semibold text-on-surface">Black Bengal Goat</div>
+<div class="font-label-code-sm text-label-code-sm text-outline-variant italic mt-0.5">Ear Tag Unassigned</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-md text-body-md font-medium text-on-surface">Pakharapur G.P.</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant">Soro Block · Sector 2</div>
+</td>
+<td class="p-space-md align-top">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-space-xs py-0.5 rounded-DEFAULT bg-error text-on-error font-label-code-sm text-label-code-sm font-bold uppercase">High Alert</span>
+<span class="font-label-code-sm text-label-code-sm text-error font-semibold">PPR Watch</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface line-clamp-2">Copious mucopurulent nasal discharge, necrotic stomatitis, acute lethargy in flock.</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-sm text-body-sm font-medium text-on-surface">Dr. A. Mohapatra</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant mt-0.5">Soro Vet Hospital</div>
+</td>
+<td class="p-space-md align-top text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-DEFAULT font-label-action text-label-action transition-colors">
+                    Open Drawer
+                  </button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors" data-export-onclick="selectCase('0810')">
+<td class="p-space-md align-top">
+<div class="font-label-code text-label-code text-on-surface font-semibold">#OD-BLS-2025-0810</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">2d ago · Paravet Log</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md font-semibold text-on-surface">Crossbred HF Cow</div>
+<div class="inline-flex items-center gap-1 bg-surface-container-high px-space-xs py-0.5 rounded-DEFAULT mt-1">
+<span class="material-symbols-outlined text-[12px] text-on-surface-variant">sell</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface font-semibold">3409 6620 9182</span>
+</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-md text-body-md font-medium text-on-surface">Gopalpur Hat</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant">Bahanaga Block</div>
+</td>
+<td class="p-space-md align-top">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-space-xs py-0.5 rounded-DEFAULT bg-secondary-container text-on-secondary-fixed font-label-code-sm text-label-code-sm font-bold uppercase">Moderate</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface line-clamp-2">Severe unilateral right-hind quarter udder inflammation, clot flakes in milk yield.</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-sm text-body-sm font-medium text-on-surface">Bahanaga Dispensary</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant mt-0.5">Field Paravet Assigned</div>
+</td>
+<td class="p-space-md align-top text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-DEFAULT font-label-action text-label-action transition-colors">
+                    Open Drawer
+                  </button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors" data-export-onclick="selectCase('0789')">
+<td class="p-space-md align-top">
+<div class="font-label-code text-label-code text-on-surface font-semibold">#OD-REM-2025-0789</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">3d ago · Closed</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md font-semibold text-on-surface">Murrah Buffalo</div>
+<div class="inline-flex items-center gap-1 bg-surface-container-high px-space-xs py-0.5 rounded-DEFAULT mt-1">
+<span class="material-symbols-outlined text-[12px] text-on-surface-variant">sell</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface font-semibold">3408 1190 4018</span>
+</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-md text-body-md font-medium text-on-surface">Remuna G.P.</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant">Remuna Block</div>
+</td>
+<td class="p-space-md align-top">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-space-xs py-0.5 rounded-DEFAULT bg-surface-container-highest text-on-surface font-label-code-sm text-label-code-sm font-semibold uppercase">Resolved</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface line-clamp-2">Acute bloat / tympany. Trocarization not required; resolved via carminative &amp; simethicone drench.</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-body-sm text-body-sm font-medium text-on-surface">Dr. Jena (MVU #04)</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">Record Archived</div>
+</td>
+<td class="p-space-md align-top text-right">
+<button class="px-space-sm py-1 bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-action text-label-action rounded-DEFAULT transition-colors">
+                    View Record
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Ledger Table Footnote -->
+<div class="bg-surface-container-low px-space-md py-space-sm flex items-center justify-between text-on-surface-variant">
+<div class="flex items-center gap-space-sm font-label-code-sm text-label-code-sm">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span>Surveillance data synced with State Epidemiology Server (Bhubaneswar Hub)</span>
+</div>
+<div class="flex items-center gap-space-xs font-label-code-sm text-label-code-sm">
+<button class="p-1 rounded hover:bg-surface-container" disabled=""><span class="material-symbols-outlined text-[16px]">chevron_left</span></button>
+<span class="font-bold text-primary">Page 1 of 8</span>
+<button class="p-1 rounded hover:bg-surface-container"><span class="material-symbols-outlined text-[16px]">chevron_right</span></button>
+</div>
+</div>
+</div>
+<!-- Outbreak Probability Risk Meter Component (Domain Specific) -->
+<div class="bg-surface-container-lowest p-space-lg rounded-DEFAULT shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-tertiary-container text-[20px]">troubleshoot</span>
+<div class="font-headline-md text-headline-md text-primary">NADRES v2 Epizootic Risk Modeling</div>
+</div>
+<span class="px-space-xs py-0.5 bg-surface-container text-on-surface-variant font-label-code-sm text-label-code-sm uppercase">Cattle / Caprine Index</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Automated spatiotemporal analysis factoring local weather stations (Balasore HQ), monsoon humidity surge, and historical outbreak occurrence vectors.
+        </p>
+<!-- Segmented Step Meter -->
+<div class="flex flex-col gap-1.5 pt-space-xs">
+<div class="grid grid-cols-4 gap-1 text-center font-label-code-sm text-label-code-sm font-bold">
+<span class="text-on-surface-variant">1. Low (0-25)</span>
+<span class="text-secondary">2. Moderate (26-55)</span>
+<span class="text-tertiary-container">3. High (56-80)</span>
+<span class="text-error">4. Critical (81-100)</span>
+</div>
+<div class="h-3 w-full rounded-DEFAULT overflow-hidden flex bg-surface-container-high">
+<div class="h-full bg-primary/20 w-1/4"></div>
+<div class="h-full bg-secondary-container w-1/4"></div>
+<div class="h-full bg-tertiary-container w-1/4 relative">
+<!-- Marker for current level (74) -->
+<div class="absolute right-3 top-0 bottom-0 w-1 bg-surface-container-lowest shadow"></div>
+</div>
+<div class="h-full bg-error/30 w-1/4"></div>
+</div>
+<div class="flex justify-between items-center text-label-code-sm font-label-code-sm text-on-surface-variant pt-1">
+<span>Current Remuna Index: <strong class="text-tertiary-container font-bold">74 / 100 (High Risk: Vesicular/FMD Spectrum)</strong></span>
+<span>Ref: ICAR-NIVEDI/2025/WK-11</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right: Embedded Sliding Detail Drawer (Docket #OD-BLS-2025-0842) -->
+<div class="col-span-12 lg:col-span-5 bg-surface-container-lowest rounded-DEFAULT shadow-xl overflow-hidden sticky top-20" id="drawerSection">
+<!-- Drawer Header Bar -->
+<div class="bg-primary p-space-md text-on-primary flex items-center justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs font-label-code-sm text-label-code-sm text-primary-fixed uppercase tracking-wider">
+<span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span>
+<span>Case Inspection Dossier</span>
+</div>
+<div class="font-headline-md text-headline-md text-on-primary font-bold mt-0.5">#OD-BLS-2025-0842</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="p-space-xs text-primary-fixed hover:text-on-primary hover:bg-primary-container rounded transition-colors" title="Print Dossier">
+<span class="material-symbols-outlined text-[18px]">print</span>
+</button>
+<button class="p-space-xs text-primary-fixed hover:text-on-primary hover:bg-primary-container rounded transition-colors" id="closeDrawerBtn" title="Dismiss Panel">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+</div>
+<!-- Drawer Content Scrollable Area -->
+<div class="p-space-lg flex flex-col gap-space-lg max-h-[calc(100vh-140px)] overflow-y-auto">
+<!-- Geographical & Farm Identification -->
+<div class="bg-surface-container-low p-space-md rounded-DEFAULT flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase">Reporter &amp; Holding Location</span>
+<span class="font-label-code-sm text-label-code-sm text-primary font-semibold">Ward 04, Nuagan G.P.</span>
+</div>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-primary font-bold">
+                GD
+              </div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Gopal Das (Farmer)</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">+91 98765 43210</span>
+</div>
+</div>
+<a class="flex items-center gap-1 px-space-sm py-1 bg-surface-container-highest hover:bg-surface-variant text-on-surface font-label-action text-label-action rounded-DEFAULT shadow-sm transition-colors" href="tel:+919876543210">
+<span class="material-symbols-outlined text-[16px] text-secondary">call</span>
+<span>Direct Dial</span>
+</a>
+</div>
+</div>
+<!-- Subject Animal Tag & Identity -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase font-semibold">Affected Animal Profile</span>
+<div class="p-space-md bg-surface-container rounded-DEFAULT flex items-center justify-between">
+<div class="flex flex-col">
+<div class="font-title-md text-title-md font-bold text-on-surface">Indigenous Sahiwal Cow (Female, 4th Lactation)</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Reported by owner: Inappetence since morning, severe milk drop from 9L to 1.5L.</div>
+</div>
+<!-- Ear Tag Chip -->
+<div class="flex flex-col items-end shrink-0 pl-space-md">
+<div class="px-space-sm py-1 bg-surface-container-lowest text-primary rounded-DEFAULT shadow-sm flex items-center gap-1 font-label-code text-label-code font-bold">
+<span class="material-symbols-outlined text-[16px] text-secondary">sell</span>
+<span>3409 8812 0041</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-primary mt-1 font-medium">NDLM-SYNCED</span>
+</div>
+</div>
+</div>
+<!-- Triage Clinical Evidence & Telemetry Media -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase font-semibold">Field Triage Evidence</span>
+<span class="font-label-code-sm text-label-code-sm text-error font-bold">Triage: High Fever (104.2°F)</span>
+</div>
+<div class="grid grid-cols-2 gap-space-md">
+<!-- Photo Evidence Card -->
+<div class="flex flex-col bg-surface-container-low rounded-DEFAULT overflow-hidden shadow-sm">
+<div class="relative h-28 w-full bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Close-up veterinary clinical photograph showing swelling and ulcerative interdigital lesions on a bovine hoof held for inspection by a gloved animal health worker in rural India, natural outdoor daytime lighting." src="/stitch/images/54e94138d34c5e7d.jpg"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 bg-inverse-surface/80 text-inverse-on-surface font-label-code-sm text-label-code-sm rounded">cow_leg_swelling.jpg</span>
+</div>
+<div class="p-space-xs font-body-sm text-body-sm text-on-surface-variant flex items-center justify-between">
+<span>Interdigital lesion</span>
+<span class="material-symbols-outlined text-[16px] text-primary cursor-pointer">zoom_in</span>
+</div>
+</div>
+<!-- GPS Location Map Preview -->
+<div class="flex flex-col bg-surface-container-low rounded-DEFAULT overflow-hidden shadow-sm">
+<div class="h-28 w-full bg-cover bg-center relative" data-location="Nuagan, Remuna, Odisha, India" style="background-image: url('/stitch/images/4cfdb931a1b773d0.png')">
+<div class="absolute inset-0 bg-primary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary-container text-[28px] drop-shadow">pin_drop</span>
+</div>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 bg-inverse-surface/80 text-inverse-on-surface font-label-code-sm text-label-code-sm rounded">21.5033° N, 86.9248° E</span>
+</div>
+<div class="p-space-xs font-body-sm text-body-sm text-on-surface-variant flex items-center justify-between">
+<span>Nuagan Cluster #02</span>
+<span class="material-symbols-outlined text-[16px] text-primary cursor-pointer">near_me</span>
+</div>
+</div>
+</div>
+<!-- Paravet Voice Note Clip Player -->
+<div class="bg-surface-container p-space-sm rounded-DEFAULT flex items-center gap-space-md shadow-sm">
+<button class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-primary-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">play_arrow</span>
+</button>
+<div class="flex-1 flex flex-col gap-1">
+<div class="flex justify-between items-center font-label-code-sm text-label-code-sm">
+<span class="text-on-surface font-semibold">Paravet Voice Note (Odia Audio)</span>
+<span class="text-outline">0:24 / 0:24</span>
+</div>
+<!-- Mini Audio Waveform Simulation -->
+<div class="h-2 bg-surface-container-highest rounded-full overflow-hidden flex items-center gap-0.5 px-0.5">
+<div class="h-1.5 w-1 bg-primary rounded-full"></div>
+<div class="h-2 w-1 bg-primary rounded-full"></div>
+<div class="h-1 w-1 bg-primary rounded-full"></div>
+<div class="h-2 w-1 bg-primary rounded-full"></div>
+<div class="h-1.5 w-1 bg-primary rounded-full"></div>
+<div class="h-1 w-1 bg-primary rounded-full"></div>
+<div class="h-2 w-1 bg-outline-variant rounded-full"></div>
+<div class="h-1 w-1 bg-outline-variant rounded-full"></div>
+<div class="h-1.5 w-1 bg-outline-variant rounded-full"></div>
+<div class="h-2 w-1 bg-outline-variant rounded-full"></div>
+<div class="h-1 w-1 bg-outline-variant rounded-full"></div>
+</div>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase">148 KB</span>
+</div>
+</div>
+<!-- Operational Assignment & Dispatch Status -->
+<div class="bg-surface-container-low p-space-md rounded-DEFAULT flex flex-col gap-space-md shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase font-semibold">Field Unit Assignment</span>
+<button class="font-label-action text-label-action text-primary hover:underline flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">swap_horiz</span>
+<span>Reassign Unit</span>
+</button>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-DEFAULT bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">local_shipping</span>
+</div>
+<div class="flex flex-col flex-1">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-primary font-bold">MVU Unit #04 (1962 Emergency)</span>
+<span class="px-space-xs py-0.5 bg-secondary-container text-on-secondary-fixed font-label-code-sm text-label-code-sm font-bold uppercase rounded">In Transit</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Officer: Dr. Sanghamitra Jena · Vehicle ETA: ~18 mins (8.4 km via SH-19)</div>
+</div>
+</div>
+<!-- Status Progression Flow Control -->
+<div class="flex flex-col gap-space-xs pt-space-xs">
+<span class="font-label-code-sm text-label-code-sm text-outline uppercase font-semibold">Update Surveillance Lifecycle</span>
+<div class="grid grid-cols-4 gap-1 pt-1">
+<button class="py-space-xs bg-surface-container-highest text-on-surface font-label-code-sm text-label-code-sm rounded font-medium opacity-60">
+                1. Assigned
+              </button>
+<button class="py-space-xs bg-primary text-on-primary font-label-code-sm text-label-code-sm rounded font-bold shadow-sm">
+                2. In Transit
+              </button>
+<button class="py-space-xs bg-surface-container hover:bg-surface-container-high text-on-surface font-label-code-sm text-label-code-sm rounded font-medium transition-colors">
+                3. Exam
+              </button>
+<button class="py-space-xs bg-surface-container hover:bg-surface-container-high text-on-surface font-label-code-sm text-label-code-sm rounded font-medium transition-colors">
+                4. Resolved
+              </button>
+</div>
+</div>
+</div>
+<!-- Action Bar in Drawer -->
+<div class="flex items-center gap-space-md pt-space-xs">
+<button class="flex-1 py-space-sm bg-primary text-on-primary hover:bg-primary-container font-label-action text-label-action rounded-DEFAULT transition-colors shadow-sm flex items-center justify-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px]">medical_services</span>
+<span>Dispatch Protocol &amp; Rx</span>
+</button>
+<button class="px-space-md py-space-sm bg-tertiary-container text-on-tertiary-container hover:bg-tertiary font-label-action text-label-action rounded-DEFAULT transition-colors flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px]">crisis_alert</span>
+<span>Quarantine Ring (1km)</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Separate Biosecurity Advisory Registry & Publishing Section -->
+<div class="mt-space-xl flex flex-col gap-space-md">
+<!-- Explanatory Policy Banner -->
+<div class="bg-secondary-fixed/30 p-space-md rounded-DEFAULT flex items-start gap-space-md shadow-sm">
+<span class="material-symbols-outlined text-secondary text-[24px] shrink-0 mt-0.5">info</span>
+<div class="flex flex-col">
+<div class="font-title-md text-title-md text-on-secondary-fixed font-bold">Official Biosecurity Gazette Policy Notice</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-relaxed mt-0.5">
+          Publishing a public biosecurity advisory informs all livestock farmers in the designated administrative block via high-priority NDLM SMS and Pashu Mitra IVR. This action activates block-level disinfectant protocols and cattle movement monitoring, but does <strong class="text-tertiary-container font-semibold">NOT</strong> modify or close individual case investigation dockets above.
+        </p>
+</div>
+</div>
+<!-- Active Bulletins and Advisories Table Card -->
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-md overflow-hidden flex flex-col">
+<div class="bg-surface-container-high px-space-lg py-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[22px]">campaign</span>
+<div>
+<div class="font-headline-md text-headline-md text-primary font-bold">Gazetted Disease Advisories &amp; Vector Watches</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Active territorial warnings broadcasted across Balasore &amp; border blocks</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-space-xs bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action rounded-DEFAULT transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">history</span>
+<span>Archive Logs</span>
+</button>
+<button class="px-space-md py-space-xs bg-primary text-on-primary hover:bg-primary-container font-label-action text-label-action rounded-DEFAULT shadow-sm transition-colors flex items-center gap-1" id="openModalBtn2">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span>Draft Bulletin</span>
+</button>
+</div>
+</div>
+<!-- Advisory Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-code-sm text-label-code-sm uppercase tracking-wider">
+<th class="p-space-md">Bulletin Code</th>
+<th class="p-space-md">Targeted Disease &amp; Severity</th>
+<th class="p-space-md">Jurisdiction &amp; Affected Blocks</th>
+<th class="p-space-md">SMS / Farmer Reach</th>
+<th class="p-space-md">Published Date</th>
+<th class="p-space-md">Status</th>
+<th class="p-space-md text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant font-body-sm text-body-sm text-on-surface">
+<!-- Advisory 1 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-label-code text-label-code text-primary font-bold align-top">
+                ADV-2025-BLS-09
+              </td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md font-bold text-on-surface">Foot and Mouth Disease (FMD Type-O) Ring Alert</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Mandatory sanitization of communal grazing routes &amp; haat water troughs.</div>
+</td>
+<td class="p-space-md align-top">
+<div class="flex items-center gap-1 font-medium text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container">location_on</span>
+<span>Remuna &amp; Soro Blocks</span>
+</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">Radius: 5 km Containment Zone</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md text-primary font-bold">14,280 SMS</div>
+<div class="font-label-code-sm text-label-code-sm text-primary font-medium mt-0.5">98.2% Deliverability</div>
+</td>
+<td class="p-space-md align-top font-label-code-sm text-label-code-sm text-on-surface-variant">
+                12 Mar 2025 · 09:30 IST
+              </td>
+<td class="p-space-md align-top">
+<span class="px-space-xs py-0.5 bg-error text-on-error rounded-DEFAULT font-label-code-sm text-label-code-sm font-bold uppercase">Active Quarantine</span>
+</td>
+<td class="p-space-md align-top text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Broadcast Follow-up"><span class="material-symbols-outlined text-[18px]">forward_to_inbox</span></button>
+<button class="p-1 rounded text-error hover:bg-surface-container" title="Revoke Advisory"><span class="material-symbols-outlined text-[18px]">block</span></button>
+</div>
+</td>
+</tr>
+<!-- Advisory 2 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-label-code text-label-code text-primary font-bold align-top">
+                ADV-2025-BLS-08
+              </td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md font-bold text-on-surface">Lumpy Skin Disease (LSD) Vector Surge Advisory</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Vector insect control advisory: Culicoides &amp; Stomoxys fly breeding abatement.</div>
+</td>
+<td class="p-space-md align-top">
+<div class="flex items-center gap-1 font-medium text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container">location_on</span>
+<span>Nilagiri &amp; Mayurbhanj Border</span>
+</div>
+<div class="font-label-code-sm text-label-code-sm text-outline mt-0.5">Forest fringe grazing corridors</div>
+</td>
+<td class="p-space-md align-top">
+<div class="font-title-md text-title-md text-primary font-bold">8,940 SMS</div>
+<div class="font-label-code-sm text-label-code-sm text-on-surface-variant mt-0.5">IVR Broadcast completed</div>
+</td>
+<td class="p-space-md align-top font-label-code-sm text-label-code-sm text-on-surface-variant">
+                08 Mar 2025 · 16:15 IST
+              </td>
+<td class="p-space-md align-top">
+<span class="px-space-xs py-0.5 bg-secondary-container text-on-secondary-fixed rounded-DEFAULT font-label-code-sm text-label-code-sm font-bold uppercase">Monitoring</span>
+</td>
+<td class="p-space-md align-top text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Broadcast Follow-up"><span class="material-symbols-outlined text-[18px]">forward_to_inbox</span></button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container" title="Archive Advisory"><span class="material-symbols-outlined text-[18px]">archive</span></button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Modal Dialog: Publish New Disease Advisory -->
+<div class="fixed inset-0 z-50 bg-inverse-surface/60 backdrop-blur-sm hidden items-center justify-center p-space-md" id="publishModal">
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+<!-- Modal Header -->
+<div class="bg-primary p-space-lg text-on-primary flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[24px] text-secondary-container">campaign</span>
+<div class="font-headline-md text-headline-md font-bold">Publish Block Disease Advisory</div>
+</div>
+<button class="text-primary-fixed hover:text-on-primary p-1 rounded transition-colors" id="closeModalBtn">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Modal Body Form -->
+<form class="p-space-lg flex flex-col gap-space-md" data-export-onsubmit="handleAdvisoryPublish(event)" id="advisoryForm">
+<div class="bg-surface-container-low p-space-sm rounded-DEFAULT text-body-sm font-body-sm text-on-surface-variant flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">notifications_active</span>
+<span>Targeted farmers will receive an instantaneous trilingual SMS (Odia / Hindi / English).</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1">
+<label class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase font-semibold">Etiology / Suspected Pathology</label>
+<select class="w-full bg-surface-container-low p-space-sm rounded-DEFAULT text-on-surface font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-primary">
+<option>Foot and Mouth Disease (FMD)</option>
+<option>Lumpy Skin Disease (LSD)</option>
+<option>Hemorrhagic Septicemia (HS)</option>
+<option>Peste des Petits Ruminants (PPR)</option>
+<option>Avian Influenza (Backyard Poultry)</option>
+<option>Anthrax Spore Caution</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase font-semibold">Target Administrative Block</label>
+<select class="w-full bg-surface-container-low p-space-sm rounded-DEFAULT text-on-surface font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-primary">
+<option>Remuna Block (All 22 Gram Panchayats)</option>
+<option>Soro Block</option>
+<option>Nilagiri Block</option>
+<option>Bahanaga Block</option>
+<option>District-Wide Emergency Broadcast</option>
+</select>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase font-semibold">Public Health / Biosecurity Instructions (SMS Text)</label>
+<textarea class="w-full bg-surface-container-low p-space-sm rounded-DEFAULT text-on-surface font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-primary" placeholder="State preventive measures: e.g. Halt livestock haat entry, isolate animals showing oral blisters, contact 1962 for free ring-vaccination." rows="3"></textarea>
+<div class="flex justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Standard Unicode SMS Counter: 112 / 160 chars</span>
+<span>SMS ID: NIC-OD-AHVS-BULLETIN</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1">
+<label class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase font-semibold">Alert Severity Level</label>
+<div class="flex items-center gap-space-sm pt-1">
+<label class="flex items-center gap-1 cursor-pointer font-body-sm text-body-sm">
+<input class="accent-primary" name="severity" type="radio" value="mod"/>
+<span>Advisory Watch</span>
+</label>
+<label class="flex items-center gap-1 cursor-pointer font-body-sm text-body-sm">
+<input checked="" class="accent-error" name="severity" type="radio" value="crit"/>
+<span class="text-error font-bold">Quarantine Alert</span>
+</label>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase font-semibold">Authorizing Officer</label>
+<input class="w-full bg-surface-container p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm text-outline" readonly="" type="text" value="Dr. S. K. Patnaik (State Director)"/>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center justify-end gap-space-md pt-space-md border-t border-surface-variant">
+<button class="px-space-md py-space-sm bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action rounded-DEFAULT transition-colors" id="cancelModalBtn" type="button">
+            Cancel Draft
+          </button>
+<button class="px-space-lg py-space-sm bg-secondary-container hover:bg-secondary-fixed text-on-secondary-fixed font-label-action text-label-action rounded-DEFAULT shadow-md flex items-center gap-space-xs transition-colors" type="submit">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span>Authorize &amp; Dispatch SMS</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+</div>
+</main></div></body></html>

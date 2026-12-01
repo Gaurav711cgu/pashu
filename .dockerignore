@@ -1,0 +1,12 @@
+.git
+.agents
+.aws
+.codex
+.github
+tests
+data
+scratch
+*.md
+.env
+.env.*
+node_modules

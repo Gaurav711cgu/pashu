@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+
+<html data-screen="34" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="/stitch/83e856f2.css" rel="stylesheet"/><script defer="" src="/js/api.js"></script><script defer="" src="/stitch/common.js"></script><script defer="" src="/stitch/workflows.js"></script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="p-space-lg bg-surface-container"><div class="flex items-center gap-space-sm mb-space-xs"><span class="w-2.5 h-2.5 rounded-full bg-secondary-container inline-block"></span><span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">Govt of Odisha</span></div><div class="font-headline-md text-headline-md text-primary tracking-tight">Pashu Mitra</div><div class="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-space-xs">Directorate of Animal Husbandry &amp; Veterinary Services</div></div><nav class="flex flex-col gap-space-xs px-space-md py-space-lg" data-active-classes="bg-primary-container text-on-primary font-bold"><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-label-action text-label-action">Overview</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="vet-verifications" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">verified_user</span><span class="font-label-action text-label-action">Vet Verifications</span></div><span class="px-space-xs py-0.5 rounded-DEFAULT bg-secondary-container text-on-secondary-fixed font-label-code-sm text-label-code-sm">3 Pending</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="reports-and-alerts" href="#"><span class="material-symbols-outlined text-[20px]">warning</span><span class="font-label-action text-label-action">Reports &amp; Alerts</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="facilities-registry" href="#"><span class="material-symbols-outlined text-[20px]">domain</span><span class="font-label-action text-label-action">Facilities Registry</span></a><a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors bg-primary-container text-on-primary font-bold" data-path="user-management" href="#"><span class="material-symbols-outlined text-[20px]">group</span><span class="font-label-action text-label-action">User Management</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="security-events" href="#"><span class="material-symbols-outlined text-[20px]">shield</span><span class="font-label-action text-label-action">Security Events</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="audit-and-exports" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-label-action text-label-action">Audit &amp; Exports</span></a></nav></div><div class="p-space-md bg-surface-container flex flex-col gap-space-sm"><div class="flex items-center gap-space-md"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-on-surface truncate">Dr. S. K. Patnaik</span><span class="font-body-sm text-body-sm text-on-surface-variant truncate">State Director</span></div></div><div class="bg-surface px-space-sm py-space-xs rounded-DEFAULT"><div class="font-label-code-sm text-label-code-sm text-outline uppercase">Jurisdiction</div><div class="font-body-sm text-body-sm text-on-surface font-medium truncate">State HQ, Bhubaneswar / Zone-01</div></div><a class="flex items-center justify-between text-tertiary-container hover:text-error transition-colors pt-space-xs px-space-xs font-label-action text-label-action" data-path="admin-sign-in" href="#"><span class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[18px]">logout</span>Secure Sign Out</span><span class="font-label-code-sm text-label-code-sm text-outline">SCR-04</span></a></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-lg flex-1 max-w-2xl"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm shrink-0"><span class="material-symbols-outlined text-[16px]">corporate_fare</span><span>DAH&amp;VS</span><span class="text-outline-variant">/</span><span class="text-on-surface font-semibold">Console</span></div><div class="relative w-full max-w-md"><span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span><input class="w-full bg-surface-container-lowest pl-9 pr-space-md py-space-xs rounded-DEFAULT text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary-container transition-all" placeholder="Search dockets, license no., facility ID, personnel..." type="text"/></div></div><div class="flex items-center gap-space-lg shrink-0"><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-surface-container-low font-label-code-sm text-label-code-sm text-primary"><span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span><span>NIC Gateway Synced</span><span class="text-outline-variant">·</span><span class="font-semibold">NADRES v2 Live</span></div><button class="flex items-center gap-space-xs px-space-md py-space-xs bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action rounded-DEFAULT transition-colors"><span class="material-symbols-outlined text-[18px]">download</span><span>Quick Export</span></button><button class="relative p-space-xs rounded-DEFAULT text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 w-full px-space-xl bg-surface"><div class="flex flex-col w-full pb-space-xl">
+<!-- Top Archival Protocol & Header Breadcrumb Area -->
+<div class="flex flex-col gap-space-sm pt-space-lg mb-space-lg">
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm uppercase tracking-wider mb-1">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>Security Ledger</span>
+<span>/</span>
+<span>Access Control</span>
+<span>/</span>
+<span class="text-primary font-semibold">Dossier #34-USR</span>
+</div>
+<div class="flex items-baseline gap-space-md">
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">User Identity &amp; Access Console</h1>
+<span class="font-label-code-sm text-label-code-sm px-space-xs py-0.5 rounded-DEFAULT bg-surface-container-high text-on-surface-variant border-none font-medium">NDLM SSO &amp; Bharat Pashudhan Linked</span>
+</div>
+</div>
+<!-- Action Strip -->
+<div class="flex items-center gap-space-sm">
+<button class="h-10 px-space-md rounded-DEFAULT bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-action text-label-action transition-all flex items-center gap-space-xs shadow-sm" id="exportLedgerBtn">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Export Audit Log</span>
+</button>
+<button class="h-10 px-space-md rounded-DEFAULT bg-primary hover:bg-primary-container text-on-primary font-label-action text-label-action transition-all flex items-center gap-space-xs shadow-sm" id="openInviteBtn">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>+ Invite Administrative User</span>
+</button>
+</div>
+</div>
+<!-- Quick Health Metas & Biometric Telemetry Strip -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-sm mt-space-xs">
+<div class="p-space-md bg-surface-container-lowest rounded-DEFAULT flex items-center justify-between shadow-sm">
+<div class="flex flex-col min-w-0">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase">Total Registered Identities</span>
+<span class="font-headline-md text-headline-md text-primary font-bold mt-0.5">1,248</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">+14 onboarded past 7 days</span>
+</div>
+<div class="w-10 h-10 rounded-DEFAULT bg-surface-container flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]">badge</span>
+</div>
+</div>
+<div class="p-space-md bg-surface-container-lowest rounded-DEFAULT flex items-center justify-between shadow-sm">
+<div class="flex flex-col min-w-0">
+<span class="font-label-code-sm text-label-code-sm text-secondary uppercase">Field MVU &amp; Gomitra</span>
+<span class="font-headline-md text-headline-md text-secondary font-bold mt-0.5">60 Units</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">42 Vets · 18 Paravets</span>
+</div>
+<div class="w-10 h-10 rounded-DEFAULT bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[22px]">medical_services</span>
+</div>
+</div>
+<div class="p-space-md bg-surface-container-lowest rounded-DEFAULT flex items-center justify-between shadow-sm">
+<div class="flex flex-col min-w-0">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase">NDLM Credential Validation</span>
+<span class="font-headline-md text-headline-md text-primary font-bold mt-0.5">99.2%</span>
+<span class="font-body-sm text-body-sm text-secondary font-medium truncate">10 dossiers awaiting sign-off</span>
+</div>
+<div class="w-10 h-10 rounded-DEFAULT bg-surface-container flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]">verified</span>
+</div>
+</div>
+<div class="p-space-md bg-surface-container-lowest rounded-DEFAULT flex items-center justify-between shadow-sm">
+<div class="flex flex-col min-w-0">
+<span class="font-label-code-sm text-label-code-sm text-error uppercase">Quarantine / Suspended</span>
+<span class="font-headline-md text-headline-md text-error font-bold mt-0.5">18</span>
+<span class="font-body-sm text-body-sm text-error truncate">Tokens revoked immediately</span>
+</div>
+<div class="w-10 h-10 rounded-DEFAULT bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">block</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Triage & Control Container -->
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-sm flex flex-col mb-space-lg overflow-hidden">
+<!-- Top Filter Controls -->
+<div class="p-space-md bg-surface-container-low flex flex-col gap-space-md">
+<!-- Search and Secondary Actions -->
+<div class="flex flex-col lg:flex-row gap-space-md items-stretch lg:items-center justify-between">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+<input class="w-full bg-surface-container-lowest pl-10 pr-space-md py-2.5 rounded-DEFAULT text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-all" id="searchInput" placeholder="Search by user name, phone (+91), email, or Pashu Aadhaar tag..." type="text"/>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase px-1">Zone:</span>
+<select class="h-10 px-space-sm bg-surface-container-lowest text-on-surface font-body-sm text-body-sm rounded-DEFAULT focus:outline-none focus:ring-1 focus:ring-primary shadow-xs">
+<option>All Districts (Statewide)</option>
+<option selected="">Balasore / Remuna / Bahanaga</option>
+<option>Cuttack Rural / Nischintakoili</option>
+<option>Mayurbhanj / Baripada</option>
+<option>Ganjam / Berhampur</option>
+</select>
+<button class="h-10 px-space-xs bg-surface-container hover:bg-surface-container-high rounded-DEFAULT text-on-surface-variant flex items-center justify-center" title="Clear filters">
+<span class="material-symbols-outlined text-[18px]">restart_alt</span>
+</button>
+</div>
+</div>
+<!-- Segmented Category Filters (Ledger Style) -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<!-- Role Filters -->
+<div class="flex flex-wrap items-center gap-1.5" id="roleFilterGroup">
+<button class="role-pill active px-3 py-1.5 rounded-DEFAULT bg-primary text-on-primary font-label-action text-label-action flex items-center gap-1.5 shadow-xs" data-role="all">
+<span>All Users</span>
+<span class="font-label-code-sm text-label-code-sm opacity-90">(1,248)</span>
+</button>
+<button class="role-pill px-3 py-1.5 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5 transition-colors" data-role="farmer">
+<span>Farmers</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">(1,180)</span>
+</button>
+<button class="role-pill px-3 py-1.5 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5 transition-colors" data-role="veterinarian">
+<span>Veterinarians</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">(42)</span>
+</button>
+<button class="role-pill px-3 py-1.5 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5 transition-colors" data-role="paravet">
+<span>Field Paravets</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">(18)</span>
+</button>
+<button class="role-pill px-3 py-1.5 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action flex items-center gap-1.5 transition-colors" data-role="admin">
+<span>Administrators</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">(8)</span>
+</button>
+</div>
+<!-- Account Status Filters -->
+<div class="flex items-center gap-1 bg-surface-container p-0.5 rounded-DEFAULT" id="statusFilterGroup">
+<button class="status-pill px-2.5 py-1 rounded-DEFAULT bg-surface-container-lowest font-label-code-sm text-label-code-sm text-on-surface font-medium shadow-xs" data-status="all">All Statuses</button>
+<button class="status-pill px-2.5 py-1 rounded-DEFAULT text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm" data-status="active">Active (1,220)</button>
+<button class="status-pill px-2.5 py-1 rounded-DEFAULT text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm" data-status="disabled">Suspended (18)</button>
+<button class="status-pill px-2.5 py-1 rounded-DEFAULT text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm" data-status="pending">Pending (10)</button>
+</div>
+</div>
+</div>
+<!-- User Ledger Table -->
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left border-collapse min-w-[1020px]">
+<thead>
+<tr class="bg-surface-container text-on-surface-variant font-label-code-sm text-label-code-sm uppercase tracking-wider">
+<th class="py-space-sm px-space-md font-semibold">User Full Name</th>
+<th class="py-space-sm px-space-md font-semibold">Role &amp; Affiliation</th>
+<th class="py-space-sm px-space-md font-semibold">Contact Information</th>
+<th class="py-space-sm px-space-md font-semibold">Jurisdiction / Village</th>
+<th class="py-space-sm px-space-md font-semibold">Registered Date</th>
+<th class="py-space-sm px-space-md font-semibold">Account Status</th>
+<th class="py-space-sm px-space-md font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container font-body-sm text-body-sm">
+<!-- Row 1: Gopal Chandra Das -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center font-title-md text-title-md text-primary font-bold shrink-0">
+                  GD
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate">Gopal Chandra Das</span>
+<div class="flex items-center gap-1 font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px]">sell</span>
+<span>NDLM: 3409 8812 0041</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Farmer</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Herd Owner: 4 Cattle (2 In-milk)</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-code text-label-code text-on-surface">+91 98765 43210</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-code-sm text-secondary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> OTP Mobile Verified
+                </span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Nuagan Village</span>
+<span class="text-on-surface-variant font-body-sm">Remuna Block, Balasore</span>
+</div>
+</td>
+<td class="py-3 px-space-md font-label-code text-label-code text-on-surface-variant">
+              12-Jan-2024
+            </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-DEFAULT bg-surface-container text-on-surface font-label-code-sm text-label-code-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+                Active
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="px-space-sm py-1 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action transition-colors" data-export-onclick="manageUser('USR-0941', 'Gopal Chandra Das', 'Farmer')">
+                  Manage
+                </button>
+<button class="px-space-sm py-1 rounded-DEFAULT bg-error-container hover:bg-on-error-container/20 text-on-error-container font-label-action text-label-action transition-colors" data-export-onclick="openDisableModal('Gopal Chandra Das', 'Farmer', 'USR-0941', 'Herd Owner')">
+                  Disable
+                </button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Dr. Sanghamitra Jena -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center font-title-md text-title-md text-primary font-bold shrink-0">
+                  SJ
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate">Dr. Sanghamitra Jena</span>
+<span class="material-symbols-outlined text-[16px] text-primary" title="VCI Registered">verified</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">VCI Reg: OR-2016-8910</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-primary font-title-md">Veterinarian</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Govt MVU Unit #04 Lead</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-code text-label-code text-on-surface">+91 94372 11029</span>
+<span class="text-on-surface-variant font-label-code-sm text-label-code-sm truncate">dr.sjena@ahvs.odisha.gov.in</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Remuna Block</span>
+<span class="text-on-surface-variant font-body-sm">Balasore Circle (Zone-01)</span>
+</div>
+</td>
+<td class="py-3 px-space-md font-label-code text-label-code text-on-surface-variant">
+              14-Jan-2024
+            </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-DEFAULT bg-surface-container text-on-surface font-label-code-sm text-label-code-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+                Active
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="px-space-sm py-1 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action transition-colors" data-export-onclick="manageUser('USR-0204', 'Dr. Sanghamitra Jena', 'Veterinarian')">
+                  Manage
+                </button>
+<button class="px-space-sm py-1 rounded-DEFAULT bg-error-container hover:bg-on-error-container/20 text-on-error-container font-label-action text-label-action transition-colors" data-export-onclick="openDisableModal('Dr. Sanghamitra Jena', 'Veterinarian (MVU #04)', 'USR-0204', 'Mobile Dispatch Key #891')">
+                  Disable
+                </button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Dr. Rashmita Dash (Applicant / Pending) -->
+<tr class="hover:bg-surface-container-low transition-colors group bg-surface-container-low/40">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-secondary-container/40 flex items-center justify-center font-title-md text-title-md text-secondary font-bold shrink-0">
+                  RD
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate">Dr. Rashmita Dash</span>
+<span class="font-label-code-sm text-label-code-sm text-secondary font-medium">VCI Submission: Pending Audit</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-secondary">Veterinarian (Applicant)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Provisional Posting Requested</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-code text-label-code text-on-surface">+91 94371 88204</span>
+<span class="text-on-surface-variant font-label-code-sm text-label-code-sm truncate">dr.rdash@vetodisha.gov.in</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Remuna Dispensary</span>
+<span class="text-on-surface-variant font-body-sm">Balasore Veterinary Hospital</span>
+</div>
+</td>
+<td class="py-3 px-space-md font-label-code text-label-code text-secondary font-semibold">
+              Today, 09:22
+            </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-DEFAULT bg-secondary-container text-on-secondary-fixed font-label-code-sm text-label-code-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+                Pending Review
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="px-space-md py-1 rounded-DEFAULT bg-secondary-container hover:bg-secondary-fixed text-on-secondary-fixed font-label-action text-label-action font-semibold transition-colors flex items-center gap-1" data-export-onclick="reviewCredentials('USR-1088', 'Dr. Rashmita Dash')">
+<span class="material-symbols-outlined text-[16px]">rule</span>
+<span>Review Credentials</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Maheswar Mohapatra (Disabled / Paravet) -->
+<tr class="hover:bg-surface-container-low transition-colors group bg-error-container/20">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-error-container flex items-center justify-center font-title-md text-title-md text-error font-bold shrink-0">
+                  MM
+                </div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate">Maheswar Mohapatra</span>
+<span class="font-label-code-sm text-label-code-sm text-error font-medium">Dormant Dossier #PRV-88</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Field Paravet / Gomitra</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Livestock Artificial Inseminator</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-code text-label-code text-on-surface">+91 98612 00911</span>
+<span class="text-error font-label-code-sm text-label-code-sm">Device Token Revoked</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Bahanaga Block</span>
+<span class="text-on-surface-variant font-body-sm">Balasore Southern Sector</span>
+</div>
+</td>
+<td class="py-3 px-space-md font-label-code text-label-code text-on-surface-variant">
+              05-Feb-2024
+            </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-DEFAULT bg-error-container text-on-error-container font-label-code-sm text-label-code-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                Disabled
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="px-space-md py-1 rounded-DEFAULT bg-primary hover:bg-primary-container text-on-primary font-label-action text-label-action transition-all flex items-center gap-1" data-export-onclick="openReactivateModal('Maheswar Mohapatra', 'Field Paravet / Gomitra', 'PRV-88', 'Bahanaga Block')">
+<span class="material-symbols-outlined text-[16px]">sync</span>
+<span>Reactivate Account</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Dr. S. K. Patnaik (Super Admin) -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+                  SP
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-title-md text-title-md text-on-surface font-medium truncate">Dr. S. K. Patnaik</span>
+<span class="material-symbols-outlined text-[16px] text-secondary" title="Master Signatory">shield</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Govt Employee ID: OR-DIR-001</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-primary font-title-md">Administrator</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">State Director / AH&amp;VS Head</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-label-code text-label-code text-on-surface">+91 6742 390112</span>
+<span class="text-on-surface-variant font-label-code-sm text-label-code-sm truncate">director.ahvs@odisha.gov.in</span>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">State HQ, Bhubaneswar</span>
+<span class="text-on-surface-variant font-body-sm">Apex Command / Zone-01</span>
+</div>
+</td>
+<td class="py-3 px-space-md font-label-code text-label-code text-on-surface-variant">
+              01-Jan-2023
+            </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-DEFAULT bg-primary-container text-on-primary font-label-code-sm text-label-code-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+                Super Admin
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-space-xs">
+<button class="px-space-sm py-1 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action transition-colors" data-export-onclick="manageUser('ADM-001', 'Dr. S. K. Patnaik', 'Super Admin')">
+                  Manage Privileges
+                </button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination & Operational State Footer -->
+<div class="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+          Showing <span class="font-semibold text-on-surface">1–5</span> of <span class="font-semibold text-on-surface">1,248</span> recorded credentials
+        </span>
+<div class="h-4 w-px bg-surface-container-high hidden sm:block"></div>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Rows per page:</span>
+<select class="bg-surface-container-lowest text-on-surface font-body-sm text-body-sm px-2 py-1 rounded-DEFAULT">
+<option>10</option>
+<option>25</option>
+<option>50</option>
+<option>100</option>
+</select>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-1.5 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-action text-label-action disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined text-[16px] align-middle">chevron_left</span>
+<span>Previous</span>
+</button>
+<div class="flex items-center gap-1 px-space-xs">
+<button class="w-8 h-8 rounded-DEFAULT bg-primary text-on-primary font-label-code-sm text-label-code-sm font-bold">1</button>
+<button class="w-8 h-8 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-code-sm text-label-code-sm">2</button>
+<button class="w-8 h-8 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-code-sm text-label-code-sm">3</button>
+<span class="text-outline font-label-code-sm px-1">...</span>
+<button class="w-8 h-8 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-code-sm text-label-code-sm">125</button>
+</div>
+<button class="px-space-sm py-1.5 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action">
+<span>Next</span>
+<span class="material-symbols-outlined text-[16px] align-middle">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Operational Context Panel: Role Privilege Matrix & Security Posture -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-lg">
+<!-- Sub-Panel 1: Field Paravet Delegation -->
+<div class="p-space-lg bg-surface-container-lowest rounded-DEFAULT shadow-sm flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">Paravet Governance</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">assignment_ind</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary">Gomitra Field Permissions</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          Gomitras and Field Paravets possess offline tag synchronization capabilities up to 72 hours. Suspension immediately clears the local SQLite mobile cache on next ping.
+        </p>
+<div class="p-space-sm bg-surface-container-low rounded-DEFAULT flex flex-col gap-1 mt-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface">Emergency Insemination Tagging</span>
+<span class="font-label-code-sm text-label-code-sm text-primary font-semibold">AUTHORIZED</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface">Schedule-H Prescription</span>
+<span class="font-label-code-sm text-label-code-sm text-error font-semibold">PROHIBITED</span>
+</div>
+</div>
+</div>
+<div class="pt-space-md flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">SOP 2024-DAHD Rev 4</span>
+<button class="font-label-action text-label-action text-primary hover:underline">View Mandate →</button>
+</div>
+</div>
+<!-- Sub-Panel 2: Active Identity Registry Verification Queue -->
+<div class="p-space-lg bg-surface-container-lowest rounded-DEFAULT shadow-sm flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-primary uppercase font-semibold">NDLM Aadhaar Bridge</span>
+<span class="material-symbols-outlined text-[20px] text-primary">sync_saved_locally</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary">Pashu Aadhaar Live Links</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          1,180 rural herd owners are bound to physical 12-digit ear tags. If a farmer changes jurisdiction or reassigns cattle, automated audit notifications are sent to the Block Veterinary Officer.
+        </p>
+<div class="flex items-center gap-space-sm mt-space-xs p-space-sm bg-surface-container-low rounded-DEFAULT">
+<span class="material-symbols-outlined text-secondary text-[22px]">contactless</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-code-sm text-label-code-sm text-primary font-semibold">RFID EAR-TAG DISPATCH: ZONE-01</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">9,410 Ear Tags deployed in Remuna / Bahanaga</span>
+</div>
+</div>
+</div>
+<div class="pt-space-md flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-secondary font-medium">All RFID batches active</span>
+<button class="font-label-action text-label-action text-primary hover:underline">Run Batch Check</button>
+</div>
+</div>
+<!-- Sub-Panel 3: Security & Session Invalidation Ledger -->
+<div class="p-space-lg bg-surface-container-lowest rounded-DEFAULT shadow-sm flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-error uppercase font-semibold">Session Quarantine</span>
+<span class="material-symbols-outlined text-[20px] text-error">gavel</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary">Access Invalidation Policy</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          Suspended accounts immediately forfeit API keys, MVU Route access, and cold-chain requisition logs. Manual reactivation requires double-signatory authentication by the District Veterinary Officer.
+        </p>
+<div class="bg-surface-container-low p-space-sm rounded-DEFAULT flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">Emergency Blacklist Broadcast:</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface font-semibold px-2 py-0.5 bg-surface-container rounded-DEFAULT">SYNC OK (0.4s)</span>
+</div>
+</div>
+<div class="pt-space-md flex items-center justify-between">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Log Ref: SEC-AUD-2024-Q1</span>
+<button class="font-label-action text-label-action text-error hover:underline">Revoke All Open Tokens</button>
+</div>
+</div>
+</div>
+<!-- MODAL 1: Dedicated Reactivation Confirmation for Maheswar Mohapatra -->
+<div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-center justify-center p-space-md hidden" id="reactivateModal">
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-xl max-w-lg w-full overflow-hidden flex flex-col">
+<!-- Modal Header -->
+<div class="p-space-lg bg-surface-container flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-DEFAULT bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[22px]">published_with_changes</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">Audit Sign-off Required</span>
+<h2 class="font-headline-md text-headline-md text-primary">Reactivate User Account?</h2>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface p-1" data-export-onclick="closeModal('reactivateModal')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-space-lg flex flex-col gap-space-md">
+<div class="p-space-md bg-surface-container-low rounded-DEFAULT flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface font-semibold" id="reactivateUserName">Maheswar Mohapatra</span>
+<span class="font-label-code-sm text-label-code-sm px-2 py-0.5 rounded-DEFAULT bg-error-container text-on-error-container font-semibold" id="reactivateUserRole">Disabled Paravet</span>
+</div>
+<div class="text-body-sm text-on-surface-variant font-label-code-sm text-label-code-sm">
+            Dossier: <span class="text-on-surface font-semibold" id="reactivateUserCode">PRV-88</span> · Jurisdiction: <span class="text-on-surface font-semibold" id="reactivateUserJurisdiction">Bahanaga Block</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+          Reactivating this identity will restore mobile tablet authentication for Gomitra field units, grant access to the Pashu Aadhaar database, and enable live offline synchronization.
+        </p>
+<!-- Mandatory Audit Reason Input -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium flex items-center justify-between">
+<span>Mandatory Reason for Account Restoration *</span>
+<span class="font-label-code-sm text-label-code-sm text-outline">ODISHA-AHVS-GOV-AUDIT</span>
+</label>
+<textarea class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary shadow-xs" id="reactivateReason" placeholder="e.g., Disciplinary inquiry concluded by DVO Balasore; device re-inspected and re-assigned..." rows="3"></textarea>
+</div>
+<!-- Checkbox confirmation -->
+<label class="flex items-start gap-space-sm cursor-pointer pt-1">
+<input class="w-5 h-5 rounded-DEFAULT accent-primary mt-0.5" id="confirmAuditCheck" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface leading-snug">
+            I certify under state administration guidelines that this user's credentials have been authenticated and reviewed against the State Paravet Board.
+          </span>
+</label>
+</div>
+<!-- Modal Footer -->
+<div class="p-space-md bg-surface-container-low flex items-center justify-end gap-space-sm">
+<button class="px-space-md py-2 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action transition-colors" data-export-onclick="closeModal('reactivateModal')">
+          Cancel
+        </button>
+<button class="px-space-lg py-2 rounded-DEFAULT bg-primary text-on-primary font-label-action text-label-action opacity-50 cursor-not-allowed transition-all flex items-center gap-1.5 shadow-sm" data-export-onclick="executeReactivation()" disabled="" id="submitReactivationBtn">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Confirm Reactivation</span>
+</button>
+</div>
+</div>
+</div>
+<!-- MODAL 2: Account Disable / Quarantine Confirmation -->
+<div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-center justify-center p-space-md hidden" id="disableModal">
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-xl max-w-lg w-full overflow-hidden flex flex-col">
+<!-- Modal Header -->
+<div class="p-space-lg bg-error-container text-on-error-container flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-DEFAULT bg-error text-on-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">warning</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-code-sm text-label-code-sm uppercase font-semibold text-error">Security Quarantine</span>
+<h2 class="font-headline-md text-headline-md text-on-error-container">Disable Account?</h2>
+</div>
+</div>
+<button class="text-on-error-container hover:opacity-75 p-1" data-export-onclick="closeModal('disableModal')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-space-lg flex flex-col gap-space-md">
+<div class="p-space-md bg-surface-container-low rounded-DEFAULT flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface font-semibold" id="disableUserName">User Name</span>
+<span class="font-label-code-sm text-label-code-sm px-2 py-0.5 rounded-DEFAULT bg-surface-container text-on-surface" id="disableUserRole">Role</span>
+</div>
+<div class="text-body-sm text-on-surface-variant font-label-code-sm text-label-code-sm">
+            Identity ID: <span class="text-on-surface font-semibold" id="disableUserCode">USR-0000</span> · Key: <span class="text-on-surface font-semibold" id="disableUserContext">Token</span>
+</div>
+</div>
+<div class="p-space-md bg-error-container/30 text-on-surface rounded-DEFAULT flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-error text-[20px] shrink-0 mt-0.5">report</span>
+<div class="font-body-sm text-body-sm">
+<strong class="font-semibold text-error">Immediate Operational Impact:</strong> Disabling will immediately revoke mobile MVU dispatch sync and portal session tokens. The field operative will be logged out mid-session on all active tablets.
+          </div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium">Select Reason for Deactivation *</label>
+<select class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-error shadow-xs">
+<option>Transfer to another district / Department detachment</option>
+<option>Lost mobile terminal / Potential security compromise</option>
+<option>Pending disciplinary verification</option>
+<option>Voluntary cessation of paraveterinary services</option>
+</select>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="p-space-md bg-surface-container-low flex items-center justify-end gap-space-sm">
+<button class="px-space-md py-2 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action transition-colors" data-export-onclick="closeModal('disableModal')">
+          Cancel
+        </button>
+<button class="px-space-lg py-2 rounded-DEFAULT bg-error hover:bg-error/90 text-on-error font-label-action text-label-action transition-all flex items-center gap-1.5 shadow-sm" data-export-onclick="executeDisable()">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span>Revoke &amp; Disable Account</span>
+</button>
+</div>
+</div>
+</div>
+<!-- MODAL 3: Invite Administrative User Modal -->
+<div class="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-center justify-center p-space-md hidden" id="inviteModal">
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-xl max-w-lg w-full overflow-hidden flex flex-col">
+<div class="p-space-lg bg-surface-container flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-DEFAULT bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[22px]">person_add</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">DAH&amp;VS Credential Dispatch</span>
+<h2 class="font-headline-md text-headline-md text-primary">Invite Administrative User</h2>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface p-1" data-export-onclick="closeModal('inviteModal')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="p-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col gap-1">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium">Full Name (as per Govt ID) *</label>
+<input class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-xs" placeholder="e.g. Dr. Priyabrata Mohanty" type="text"/>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium">Official Email Address *</label>
+<input class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-xs" placeholder="name@ahvs.odisha.gov.in" type="email"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium">Mobile Phone (+91) *</label>
+<input class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-xs" placeholder="+91 94370 00000" type="text"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium">Administrative Role *</label>
+<select class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-xs">
+<option>District Veterinary Officer (DVO)</option>
+<option>Sub-Divisional Vet Officer (SDVO)</option>
+<option>Block Veterinary Officer (BVO)</option>
+<option>Epidemiology Data Analyst (NADRES)</option>
+<option>State System Administrator</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-body-sm text-body-sm text-on-surface-variant font-medium">Target Jurisdiction *</label>
+<select class="w-full bg-surface-container-lowest p-space-sm rounded-DEFAULT text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-xs">
+<option>Balasore District (Entire)</option>
+<option>Remuna Veterinary Hospital</option>
+<option>Bahanaga Sector</option>
+<option>State HQ, Bhubaneswar</option>
+</select>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-DEFAULT flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]">mark_email_read</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+            A temporary high-entropy activation OTP will be dispatched via official Odisha State Gateway SMS &amp; NIC Mail.
+          </span>
+</div>
+</div>
+<div class="p-space-md bg-surface-container-low flex items-center justify-end gap-space-sm">
+<button class="px-space-md py-2 rounded-DEFAULT bg-surface-container hover:bg-surface-container-high text-on-surface font-label-action text-label-action transition-colors" data-export-onclick="closeModal('inviteModal')">
+          Cancel
+        </button>
+<button class="px-space-lg py-2 rounded-DEFAULT bg-primary hover:bg-primary-container text-on-primary font-label-action text-label-action transition-all flex items-center gap-1.5 shadow-sm" data-export-onclick="executeInvite()">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span>Send Official Invite</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Toast Notification Container -->
+<div class="fixed bottom-space-lg right-space-lg z-50 bg-primary text-on-primary px-space-md py-space-sm rounded-DEFAULT shadow-lg flex items-center gap-space-sm transition-all duration-300 opacity-0 translate-y-4 pointer-events-none" id="toastNotification">
+<span class="material-symbols-outlined text-[20px] text-secondary-container" id="toastIcon">check_circle</span>
+<span class="font-body-sm text-body-sm font-medium" id="toastMessage">Action completed successfully.</span>
+</div>
+</div>
+</main></div></body></html>

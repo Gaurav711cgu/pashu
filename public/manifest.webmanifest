@@ -1,0 +1,14 @@
+{
+  "name": "Pashu Mitra",
+  "short_name": "Pashu Mitra",
+  "description": "Livestock health reporting and veterinary support",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf8f1",
+  "theme_color": "#1b2559",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

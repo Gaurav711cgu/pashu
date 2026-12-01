@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b2559">
+<link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+<title data-i18n="siteTitle">Pashu Mitra — Livestock Disease Surveillance</title>
+<script>
+// Applies the saved (or system) theme before first paint, so the page
+// never flashes light-then-dark on load. See toggleTheme() in app.js.
+(function () {
+  try {
+    var saved = localStorage.getItem('pm_theme');
+    var wantsDark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (wantsDark) document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+<link rel="stylesheet" href="/vendor/leaflet-markercluster/MarkerCluster.css" />
+<link rel="stylesheet" href="/vendor/leaflet-markercluster/MarkerCluster.Default.css" />
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/farmer.css">
+<link rel="stylesheet" href="/css/vet.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Farmer and veterinarian account entry -->
+  <section id="view-auth" class="view active">
+    <div class="auth-screen account-screen">
+      <div class="auth-tools lang-switch">
+        <span class="auth-kicker">Pashu Mitra · Odisha</span>
+        <select onchange="setLang(this.value)" aria-label="Language">
+          <option value="en">EN — English</option>
+          <option value="hi">हि — हिन्दी</option>
+          <option value="or">ଓଡ — ଓଡ଼ିଆ</option>
+          <option value="mr">म — मराठी</option>
+        </select>
+      </div>
+      <div class="brand account-brand">
+        <img class="auth-mark" src="/assets/brand/pashu-mitra-logo-mono.svg" alt="" width="42" height="42">
+        <h1>Pashu Mitra <span lang="or">ପଶୁ ମିତ୍ର</span></h1>
+        <a class="auth-helpline" href="tel:1962">1962 · Mobile Veterinary Unit</a>
+        <img class="auth-photo" src="/assets/brand/odisha-herd.webp" alt="" width="350" height="140">
+        <p data-i18n="signInPurpose">Report a sick animal and get veterinary help.</p>
+      </div>
+      <div class="auth-card">
+        <h2 id="auth-heading" data-i18n="signIn">Sign in</h2>
+        <div id="auth-error" class="error-msg" role="alert" style="display:none"></div>
+        <form id="auth-form" onsubmit="submitAuth(event)">
+          <div class="field" id="auth-role-field" hidden>
+            <label for="input-role" data-i18n="accountType">Account type</label>
+            <select id="input-role">
+              <option value="" data-i18n="chooseAccountType">Choose your role</option>
+              <option value="farmer" data-i18n="roleFarmer">I am a Farmer</option>
+              <option value="vet" data-i18n="roleVet">I am a Veterinarian</option>
+            </select>
+          </div>
+          <div class="field" id="auth-name-field" hidden><label for="input-name" data-i18n="fullName">Full Name</label><input id="input-name" type="text" autocomplete="name" minlength="2" maxlength="120"></div>
+          <div class="field"><label for="input-phone" data-i18n="mobileNumber">Mobile Number</label><div class="auth-phone"><span aria-hidden="true">+91</span><input id="input-phone" type="tel" autocomplete="username" maxlength="24" inputmode="tel" placeholder="98765 43210" required></div></div>
+          <div class="field" id="auth-password-field">
+            <label for="input-password" data-i18n="password">Password</label>
+            <div class="password-entry"><input id="input-password" type="password" autocomplete="current-password" maxlength="128" required>
+              <button type="button" onclick="toggleAccountPassword(this)" data-i18n="showPassword" aria-controls="input-password" aria-pressed="false">Show password</button></div>
+          </div>
+          <div class="field" id="auth-totp-field" hidden><label for="input-auth-totp" data-i18n="authenticatorCode">Authenticator code</label><input id="input-auth-totp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></div>
+          <label id="auth-enable-totp-field" hidden><input id="auth-enable-totp" type="checkbox"> <span data-i18n="enableAuthenticator">Set up an authenticator app</span></label>
+          <button type="submit" id="auth-submit" class="btn btn-primary btn-block btn-lg" data-i18n="signIn">Sign in</button>
+        </form>
+        <div class="account-actions">
+          <button type="button" id="auth-mode-password" class="btn btn-ghost" data-i18n="signIn" onclick="selectAuthMode('password')" hidden>Sign in</button>
+          <button type="button" id="auth-mode-otp" class="btn btn-gold" data-i18n="signInSms" onclick="selectAuthMode('otp')" hidden>Sign in with SMS</button>
+        </div>
+      </div>
+      <div class="auth-card auth-footer">
+        <button type="button" id="auth-mode-register" class="auth-text-button" data-i18n="createAccount" onclick="selectAuthMode('register')">Create account</button>
+        <a class="back-link" id="admin-entry-link" href="/admin" data-i18n="adminSignIn">Administrator sign in</a>
+      </div>
+      <div class="auth-card" id="auth-totp-setup" hidden>
+        <h2 data-i18n="enableAuthenticator">Set up an authenticator app</h2>
+        <p data-i18n="authenticatorInstructions">Add this setup key to your authenticator app. You will need its code each time you sign in.</p>
+        <p><code id="auth-totp-secret"></code></p>
+        <button type="button" class="btn btn-primary btn-block" data-i18n="continue" onclick="finishAuthSetup()">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile number verification -->
+  <section id="view-otp" class="view">
+    <div class="auth-screen account-screen verify-screen">
+      <div class="brand">
+        <button type="button" class="auth-text-button" data-i18n="changeNumber" onclick="selectAuthMode('otp')">Change number</button>
+        <h1 data-i18n="verifyMobile">Verify mobile number</h1>
+      </div>
+      <div class="auth-card">
+        <div class="sub" id="otp-sms-status"><span data-i18n="otpSentTo">OTP sent to</span> <b id="otp-phone-display"></b></div>
+        <div class="sub" id="otp-local-status" role="status" hidden><span data-i18n="otpLabel">OTP</span> <b id="otp-local-code"></b></div>
+        <div id="otp-error" class="error-msg" role="alert" style="display:none"></div>
+        <form id="otp-form" onsubmit="verifyOtp(event)">
+          <div class="field"><label for="input-otp" data-i18n="enterOtp">Enter 6-digit OTP</label><input id="input-otp" class="otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+          <div class="field" id="otp-totp-field" hidden><label for="input-otp-totp" data-i18n="authenticatorCode">Authenticator code</label><input id="input-otp-totp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" disabled></div>
+          <button class="btn btn-primary btn-block btn-lg" id="otp-submit" type="submit" data-i18n="verifyContinue">Verify &amp; Continue</button>
+        </form>
+        <div class="account-actions">
+          <button class="btn btn-ghost" type="button" id="resend-otp-btn" onclick="resendOtp()" disabled>Resend OTP</button>
+        </div>
+      </div>
+      <div class="auth-card auth-footer"><a class="auth-helpline" href="tel:1962">Animal Husbandry helpline · 1962</a></div>
+    </div>
+  </section>
+
+  <!-- ============ FARMER APP ============ -->
+  <section id="view-farmer" class="view">
+    <div class="phone-shell">
+
+      <!-- HOME -->
+      <div id="farmer-page-home">
+        <div class="top-header">
+          <div class="greet"><small>Pashu Mitra</small><span data-i18n="greet">Namaskar</span>, <span id="farmer-name-display">Farmer</span></div>
+          <div class="top-header-controls">
+            <div class="lang-switch">
+              <select onchange="setLang(this.value)" aria-label="Language">
+                <option value="en">EN</option>
+                <option value="hi">हि</option>
+                <option value="or">ଓଡ</option>
+                <option value="mr">म</option>
+              </select>
+            </div>
+            <button class="icon-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch theme" data-i18n-title="switchTheme">🌙</button>
+            <button class="icon-btn farmer-notification-button" id="farmer-notifications" aria-label="Notifications" onclick="openNotifications()">🔔<span id="farmer-notification-count" hidden></span></button>
+            <button class="icon-btn" onclick="logout()" title="Log out" data-i18n-title="logout">⏻</button>
+          </div>
+        </div>
+        <p id="farmer-connection-status" class="disclaimer-box" role="status" data-i18n="farmerConnectionOffline" hidden>Offline. You can save a report on this device.</p>
+        <div class="farmer-home-start">
+          <button type="button" class="farmer-report-hero tile-report" onclick="startReportFlow()">
+            <span class="farmer-action-icon" aria-hidden="true">+</span>
+            <span data-i18n="tileReport">Report Sick Animal</span><span aria-hidden="true">›</span>
+          </button>
+          <div id="weather-thi-strip" class="weather-strip" role="status" hidden></div>
+        </div>
+        <div id="offline-sync-pill" class="offline-sync-pill" hidden>
+          <span id="offline-sync-status" role="status"></span>
+          <button id="offline-sync-button" class="btn btn-ghost" onclick="flushOfflineQueue()" data-i18n="syncNow">Sync now</button>
+        </div>
+        <div class="farmer-home-groups">
+          <section id="farmer-recent-case" hidden aria-labelledby="farmer-recent-title">
+            <h2 id="farmer-recent-title" data-i18n="farmerLatestCase">Latest case</h2>
+            <div id="farmer-recent-content"></div>
+          </section>
+          <section aria-labelledby="farmer-care-title">
+            <h2 id="farmer-care-title" data-i18n="farmerCareTools">Herd care</h2>
+            <div class="farmer-link-list">
+              <button type="button" onclick="openClimateAI()"><span data-i18n="tileClimateAI">Weather &amp; Herd Care Guide</span><span aria-hidden="true">›</span></button>
+              <button type="button" onclick="openAlerts()"><span data-i18n="tileAlerts">Disease Alerts</span><span aria-hidden="true">›</span></button>
+              <button type="button" onclick="openMedicineInfo()"><span data-i18n="tileMedicine">Medicine Info</span><span aria-hidden="true">›</span></button>
+            </div>
+          </section>
+          <button type="button" class="farmer-emergency-link" onclick="openEmergency()"><span data-i18n="tileEmergency">Emergency Help</span><strong>1962</strong></button>
+        </div>
+      </div>
+
+      <!-- CLIMATE CARE AI CHAT -->
+      <div id="farmer-page-climate" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()" aria-label="Back">←</button><span class="title" data-i18n="climateAiTitle">Weather &amp; Herd Care Guide</span></div>
+        <div class="section-pad farmer-climate-content">
+          <div id="climate-thi-strip" class="weather-strip" role="status"></div>
+          <div class="disclaimer-box" style="margin-bottom:10px" data-i18n="climateDisclaimer">🌦️ General seasonal care guidance — not a medical diagnosis. For any sign of illness, contact a veterinarian.</div>
+          <div class="chip-row" id="climate-season-chips"></div>
+          <div class="chip-row" id="climate-animal-chips" style="margin-top:6px"></div>
+          <div id="climate-chat-log" class="climate-chat-log"></div>
+          <div class="climate-input-row">
+            <input id="climate-chat-input" type="text" data-i18n-placeholder="climateAskPlaceholder" placeholder="Ask about heat, rain, or cold care…" onkeydown="if(event.key==='Enter') sendClimateMessage()">
+            <button class="icon-btn" style="background:var(--indigo-700)" id="climate-voice-btn" onclick="startVoiceClimateQuestion()" title="Speak" data-i18n-title="speak">🎤</button>
+            <button class="btn btn-primary" style="width:auto; padding:0 18px" onclick="sendClimateMessage()" data-i18n="send">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORT FLOW -->
+      <div id="farmer-page-report" style="display:none">
+        <div class="nav-back"><button onclick="exitReportFlow()" aria-label="Back">←</button><span class="title" data-i18n="reportFlowTitle" data-speak>Report Sick Animal</span></div>
+        <div class="farmer-progress"><p id="report-step-label" aria-live="polite"></p><div class="step-dots" id="report-step-dots" aria-hidden="true"></div></div>
+        <div class="section-pad" id="report-step-content"></div>
+      </div>
+
+      <!-- RISK RESULT -->
+      <div id="farmer-page-result" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="resultTitle" data-speak>Assessment Result</span></div>
+        <div id="risk-result-content"></div>
+      </div>
+
+      <div id="farmer-page-offline" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()" aria-label="Back">←</button><span class="title" data-i18n="farmerOfflineTitle">Saved on this phone</span></div>
+        <div class="section-pad stack">
+          <div id="farmer-offline-content" role="status" aria-live="polite"></div>
+          <button class="btn btn-primary" id="farmer-offline-sync" type="button" onclick="flushOfflineQueue()" data-i18n="syncNow" hidden>Sync now</button>
+          <button class="btn btn-primary" id="farmer-offline-view" type="button" onclick="openSyncedFarmerCase()" data-i18n="farmerViewCase" hidden>View case</button>
+          <button class="btn btn-ghost" type="button" onclick="openMyReports()" data-i18n="tileMyReports">My Cases</button>
+        </div>
+      </div>
+
+      <!-- MY REPORTS -->
+      <div id="farmer-page-myreports" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()" aria-label="Back">←</button><span class="title" data-i18n="tileMyReports">My Cases</span></div>
+        <div class="farmer-case-filters" role="group" aria-label="Case status">
+          <button type="button" data-farmer-case-filter="all" aria-pressed="true" onclick="setFarmerCaseFilter(this)" data-i18n="allStatuses">All statuses</button>
+          <button type="button" data-farmer-case-filter="active" aria-pressed="false" onclick="setFarmerCaseFilter(this)" data-i18n="farmerActiveCases">Active</button>
+          <button type="button" data-farmer-case-filter="resolved" aria-pressed="false" onclick="setFarmerCaseFilter(this)" data-i18n="statusResolved">Resolved</button>
+        </div>
+        <div class="section-pad stack" id="my-reports-list"></div>
+      </div>
+
+      <div id="farmer-page-case" style="display:none">
+        <div class="nav-back"><button onclick="openMyReports()" aria-label="Back">←</button><span class="title" data-i18n="farmerCaseDetails">Case details</span></div>
+        <div class="section-pad stack" id="farmer-case-detail" aria-live="polite"></div>
+      </div>
+
+      <!-- FIND VET -->
+      <div id="farmer-page-findvet" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="findVetTitle">Find Veterinarian</span></div>
+        <div class="section-pad stack" id="find-vet-list"></div>
+      </div>
+
+      <!-- ALERTS -->
+      <div id="farmer-page-alerts" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="alertsTitle">Disease Alerts</span></div>
+        <div class="section-pad stack" id="alerts-list"></div>
+      </div>
+
+      <!-- MEDICINE INFO -->
+      <div id="farmer-page-medicine" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="medicineTitle">Medicine Information</span></div>
+        <div class="section-pad">
+          <div class="disclaimer-box" data-i18n="medicineWarning">⚠️ Never give medicine or decide dosage without a veterinarian's confirmation. This section is general information only.</div>
+          <div class="chip-row farmer-medicine-filters" role="group" aria-label="Filter by species">
+            <button class="chip active" type="button" aria-pressed="true" onclick="filterMedicine('all', this)" data-i18n="allAnimals">All animals</button>
+            <button class="chip" type="button" aria-pressed="false" onclick="filterMedicine('cattle', this)" data-i18n="cattleBuffalo">Cattle / Buffalo</button>
+            <button class="chip" type="button" aria-pressed="false" onclick="filterMedicine('small', this)" data-i18n="goatSheep">Goat / Sheep</button>
+            <button class="chip" type="button" aria-pressed="false" onclick="filterMedicine('pig', this)" data-i18n="animal_pig">Pig</button>
+            <button class="chip" type="button" aria-pressed="false" onclick="filterMedicine('poultry', this)" data-i18n="animal_poultry">Poultry</button>
+          </div>
+
+          <div class="med-section-title" data-i18n="medSectionCommon">🩺 Common Problems — What To Do</div>
+          <div class="stack">
+            <details class="med-card" data-medicine-species="cattle small pig poultry">
+              <summary><span data-i18n="issue_fever_title">🌡️ Fever</span><span class="chev">▶</span></summary>
+              <div class="body">
+                <p data-i18n="issue_fever_signs"><b>Signs:</b> Hot ears/nose, dull eyes, lying down more than usual.</p>
+                <p data-i18n="issue_fever_do"><b>Do now:</b> Move to shade, give clean cool water, keep away from the herd.</p>
+                <p data-i18n="issue_fever_vet"><b>See a vet if:</b> Fever lasts more than a day, or animal stops eating.</p>
+              </div>
+            </details>
+            <details class="med-card" data-medicine-species="cattle small pig poultry">
+              <summary><span data-i18n="issue_diarrhea_title">💩 Diarrhea / Loose Motion</span><span class="chev">▶</span></summary>
+              <div class="body">
+                <p data-i18n="issue_diarrhea_signs"><b>Signs:</b> Watery dung, weakness, animal drinking more water than usual.</p>
+                <p data-i18n="issue_diarrhea_do"><b>Do now:</b> Keep clean water always available; keep the area dry and clean.</p>
+                <p data-i18n="issue_diarrhea_vet"><b>See a vet if:</b> It continues past a day, has blood in it, or animal looks weak.</p>
+              </div>
+            </details>
+            <details class="med-card" data-medicine-species="cattle small">
+              <summary><span data-i18n="issue_bloat_title">🎈 Bloating (swollen stomach)</span><span class="chev">▶</span></summary>
+              <div class="body">
+                <p data-i18n="issue_bloat_signs"><b>Signs:</b> Left side of stomach looks swollen and tight, animal restless.</p>
+                <p data-i18n="issue_bloat_do"><b>Do now:</b> Keep the animal walking gently, do not let it lie down flat.</p>
+                <p data-i18n="issue_bloat_vet"><b>See a vet if:</b> Swelling is severe or breathing looks difficult — this can be an emergency.</p>
+              </div>
+            </details>
+            <details class="med-card" data-medicine-species="cattle small">
+              <summary><span data-i18n="issue_lessmilk_title">🥛 Sudden Drop in Milk</span><span class="chev">▶</span></summary>
+              <div class="body">
+                <p data-i18n="issue_lessmilk_signs"><b>Signs:</b> Milk quantity drops suddenly, udder may feel warm, hard, or swollen.</p>
+                <p data-i18n="issue_lessmilk_do"><b>Do now:</b> Check the udder gently; do not sell milk from that animal for now.</p>
+                <p data-i18n="issue_lessmilk_vet"><b>See a vet if:</b> Udder is hot/hard/painful — could be mastitis, needs prompt treatment.</p>
+              </div>
+            </details>
+            <details class="med-card danger" data-medicine-species="cattle small pig poultry">
+              <summary><span data-i18n="issue_wound_title">🩹 Wounds & Skin Problems</span><span class="chev">▶</span></summary>
+              <div class="body">
+                <p data-i18n="woundText">Clean visible wounds with clean water and keep flies away; do not apply unknown powders/pastes without advice.</p>
+                <p data-i18n="issue_wound_vet"><b>See a vet if:</b> Wound is deep, won't stop bleeding, or is swollen/smells bad.</p>
+              </div>
+            </details>
+          </div>
+
+          <div class="med-section-title" data-i18n="farmerPreventiveCare">Vaccination and deworming</div>
+          <p class="card" data-i18n="farmerPreventiveCareNote">Ask a veterinarian for a schedule for your animal and area.</p>
+
+          <div class="med-section-title" data-medicine-species="cattle small" data-i18n="medSectionFeeding">🥗 Feeding Tips</div>
+          <div class="tip-grid" data-medicine-species="cattle small">
+            <div class="tip-chip">✅ <span data-i18n="feed_do1">Clean water available all day</span></div>
+            <div class="tip-chip">✅ <span data-i18n="feed_do2">Mix of green fodder + dry fodder</span></div>
+            <div class="tip-chip">✅ <span data-i18n="feed_do3">Fixed feeding times each day</span></div>
+            <div class="tip-chip">✅ <span data-i18n="feed_do4">Mineral salt block if available</span></div>
+            <div class="tip-chip avoid">🚫 <span data-i18n="feed_avoid1">Spoiled/fungus-affected fodder</span></div>
+            <div class="tip-chip avoid">🚫 <span data-i18n="feed_avoid2">Sudden feed changes</span></div>
+            <div class="tip-chip avoid">🚫 <span data-i18n="feed_avoid3">Plastic waste near feeding area</span></div>
+            <div class="tip-chip avoid">🚫 <span data-i18n="feed_avoid4">Overfeeding grain suddenly</span></div>
+          </div>
+          <button class="btn btn-ghost btn-block farmer-medicine-vet" type="button" onclick="openFindVet()" data-i18n="farmerFindVet">Find Vet</button>
+        </div>
+      </div>
+
+      <!-- EMERGENCY -->
+      <div id="farmer-page-emergency" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="emergencyTitle">Emergency Help</span></div>
+        <div class="section-pad stack">
+          <div class="card" style="border-color:var(--risk-critical)">
+            <b data-i18n="emergencyHelpline">📞 Veterinary Emergency Helpline</b>
+            <p class="muted" data-i18n="farmerHelplineNumber">Veterinary helpline · 1962</p>
+            <a class="btn btn-danger btn-block" data-i18n="callNow" href="tel:1962">Call 1962 Now</a>
+          </div>
+          <div class="card">
+            <b data-i18n="farmerBeforeCall">Before you call</b>
+            <p class="muted" data-i18n="farmerCallDetails">Keep your village, district, and animal details ready.</p>
+          </div>
+          <h3 data-i18n="nearbyClinics">Nearby clinics</h3>
+          <div id="emergency-clinic-list" class="stack"></div>
+        </div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div id="farmer-page-notifs" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="notifsTitle">Notifications</span></div>
+        <div class="section-pad stack" id="notif-list"></div>
+      </div>
+
+      <!-- MY HERD (animal registry) -->
+      <div id="farmer-page-herd" class="farmer-subpage" style="display:none">
+        <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="myHerdTitle">My Herd</span></div>
+        <div class="section-pad stack">
+          <button class="btn btn-primary" type="button" onclick="openAddAnimal()" data-i18n="addAnimal">Add an animal</button>
+          <div class="stack" id="herd-list"></div>
+        </div>
+      </div>
+      <div id="farmer-page-addanimal" style="display:none">
+        <div class="nav-back"><button onclick="openMyHerd()" aria-label="Back">←</button><span class="title" data-i18n="addAnimal">Add an animal</span></div>
+        <div class="section-pad" id="herd-add-panel">
+            <form class="stack" onsubmit="addAnimalToHerd(event)">
+              <div id="herd-error" class="error-msg" role="alert" style="display:none"></div>
+              <div class="field"><label for="herd-species" data-i18n="animalSpecies">Species</label>
+                <select id="herd-species" name="animalType" required onchange="updateHerdPregnancy()">
+                  <option value="" data-i18n="farmerChooseSpecies">Choose a species</option>
+                  <option value="cow" data-i18n="animal_cow">Cow</option><option value="buffalo" data-i18n="animal_buffalo">Buffalo</option>
+                  <option value="goat" data-i18n="animal_goat">Goat</option><option value="sheep" data-i18n="animal_sheep">Sheep</option>
+                  <option value="pig" data-i18n="animal_pig">Pig</option><option value="poultry" data-i18n="animal_poultry">Poultry</option>
+                </select>
+              </div>
+              <div class="field"><label for="herd-name" data-i18n="animalNameOptional">Animal name (optional)</label><input id="herd-name" name="animalName" maxlength="100"></div>
+              <div class="field"><label for="herd-tag" data-i18n="earTagOptional">12-digit Pashu Aadhaar tag (optional)</label><input id="herd-tag" name="pashuAadhaarTag" type="text" inputmode="numeric" minlength="12" maxlength="12" pattern="[0-9]{12}" aria-describedby="herd-tag-error"><small id="herd-tag-error" class="error-msg" role="alert" style="display:none"></small></div>
+              <div class="field"><label for="herd-age" data-i18n="animalAge">Age in years</label><input id="herd-age" name="age" type="number" min="0" max="40" step="0.1"></div>
+              <div class="field"><label for="herd-gender" data-i18n="farmerAnimalSex">Sex</label><select id="herd-gender" name="gender" onchange="updateHerdPregnancy()"><option value="" data-i18n="farmerNotSpecified">Not specified</option><option value="female" data-i18n="farmerFemale">Female</option><option value="male" data-i18n="farmerMale">Male</option></select></div>
+              <label id="herd-pregnancy" class="farmer-check" hidden><input type="checkbox" name="pregnancyStatus" disabled> <span data-i18n="symptom_pregnant">Pregnant</span></label>
+              <div class="field"><label for="herd-vaccine" data-i18n="lastVaccination">Last vaccination date</label><input id="herd-vaccine" name="lastVaccinationDate" type="date"></div>
+              <button type="submit" class="btn btn-primary btn-block" data-i18n="addAnimal">Add an animal</button>
+              <button type="button" class="btn btn-ghost btn-block" onclick="openMyHerd()" data-i18n="cancel">Cancel</button>
+            </form>
+        </div>
+      </div>
+
+      <!-- ACCESSIBILITY DOCK (H6 fix: docked bar, not floating over interactive buttons) -->
+      <div id="pm-accessibility-dock" class="pm-accessibility-dock" aria-label="Voice accessibility controls" role="toolbar">
+        <!-- buttons injected by voice-accessibility.js -->
+      </div>
+      <nav class="farmer-bottom-nav" id="farmer-bottom-nav" aria-label="Farmer navigation">
+        <button type="button" data-farmer-nav="home" onclick="backToHome()" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9m-9 11v-6h4v6"/></svg><span data-i18n="farmerHome">Home</span></button>
+        <button type="button" data-farmer-nav="myreports" onclick="openMyReports()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3m-8 0V3h8v4H8V5Zm0 7h8m-8 4h8"/></svg><span data-i18n="tileMyReports">My Cases</span></button>
+        <button type="button" data-farmer-nav="herd" onclick="openMyHerd()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13V4h-9L3 12l9 9 8-8Z"/><circle cx="15.5" cy="8.5" r="1"/></svg><span data-i18n="myHerdTitle">My Herd</span></button>
+        <button type="button" data-farmer-nav="findvet" onclick="openFindVet()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><path d="M12 7v6m-3-3h6"/></svg><span data-i18n="farmerFindVet">Find Vet</span></button>
+      </nav>
+      <dialog id="voice-intake-dialog" class="farmer-voice-dialog" aria-labelledby="voice-intake-title" onclose="clearVoiceIntake()">
+        <form class="stack" onsubmit="submitVoiceIntake(event)">
+          <h2 id="voice-intake-title" data-i18n="voiceAssistance">Voice assistance</h2>
+          <label for="voice-intake-text" data-i18n="voiceIntakePrompt">Describe what you need, or ask about weather and herd care.</label>
+          <textarea id="voice-intake-text" rows="3" maxlength="1000" required></textarea>
+          <button type="button" id="voice-intake-mic" class="btn btn-ghost" onclick="dictateVoiceIntake()" data-i18n="speak">Speak</button>
+          <p id="voice-intake-status" class="muted" role="status"></p>
+          <button type="submit" class="btn btn-primary" data-i18n="continue">Continue</button>
+          <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()" data-i18n="back">Back</button>
+        </form>
+      </dialog>
+
+    </div>
+  </section>
+
+  <!-- ============ VET DASHBOARD ============ -->
+  <section id="view-vet-pending" class="view">
+    <div class="vet-credentials-shell">
+      <div class="vet-credentials-header">
+        <img src="/assets/brand/pashu-mitra-logo-mono.svg" width="32" height="32" alt="">
+        <span>Pashu Mitra</span>
+        <button class="btn btn-ghost" type="button" onclick="logout()" data-i18n="logout">Log out</button>
+      </div>
+      <main class="vet-credentials-card">
+        <h1 data-i18n="vetVerification">Veterinarian verification</h1>
+        <p class="vet-review-status" id="vet-review-status" role="status"></p>
+        <p id="vet-review-reason" class="vet-review-reason" hidden></p>
+        <form id="vet-profile-form" class="stack" onsubmit="submitVetProfile(event)">
+          <div class="vet-profile-fields">
+          <div class="field"><label for="vet-qualification" data-i18n="vetQualification">Qualification</label><input id="vet-qualification" name="qualification" maxlength="120" required></div>
+          <div class="field"><label for="vet-license" data-i18n="vetLicense">State Veterinary Council license number</label><input id="vet-license" name="licenseNumber" maxlength="80" required></div>
+          <div class="field"><label for="vet-specialization" data-i18n="vetSpecialization">Specialization</label><input id="vet-specialization" name="specialization" maxlength="120"></div>
+          <div class="field"><label for="vet-clinic" data-i18n="vetClinic">Clinic</label><input id="vet-clinic" name="clinic" maxlength="160" required></div>
+          <div class="field"><label for="vet-clinic-type" data-i18n="vetClinicType">Clinic type</label>
+            <select id="vet-clinic-type" name="govOrPrivate" required><option value="" data-i18n="vetChooseClinicType">Choose a clinic type</option><option value="government" data-i18n="vetGovernment">Government</option><option value="private" data-i18n="vetPrivate">Private</option></select>
+          </div>
+          <div class="field"><label for="vet-address" data-i18n="vetAddress">Clinic address</label><input id="vet-address" name="address" maxlength="300" required></div>
+          </div>
+          <div id="vet-profile-location"></div>
+          <div class="vet-actions">
+            <button class="btn btn-primary" type="submit" data-i18n="vetSubmitCredentials">Submit credentials</button>
+            <button id="vet-refresh-verification" class="btn btn-ghost" type="button" onclick="refreshVetProfile()" data-i18n="vetRefreshStatus">Refresh verification status</button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </section>
+  <section id="view-vet" class="view">
+    <div class="vet-shell" data-pane="queue">
+        <header class="vet-topbar">
+          <div class="brand-mini">
+            <img src="/assets/brand/pashu-mitra-logo-mono.svg" width="28" height="28" alt="" onerror="this.hidden=true">
+            <span>Pashu Mitra</span>
+          </div>
+          <div class="vet-topbar-actions">
+            <b id="vet-name-display">Doctor</b>
+            <button class="icon-btn" type="button" id="theme-toggle-btn-vet" onclick="toggleTheme()" title="Switch theme" data-i18n-title="switchTheme">🌙</button>
+            <button class="btn btn-ghost" type="button" onclick="logout()" data-i18n="logout">Log out</button>
+          </div>
+        </header>
+        <div class="vet-workspace-bar">
+          <h1 data-i18n="veh_dashboard">Vet Dashboard</h1>
+          <div class="vet-actions">
+          <button class="btn btn-primary" onclick="openVetNewCase()" data-i18n="vetPhoneIn">+ Phone-in case</button>
+          <button class="btn btn-ghost" onclick="openVetRoutePlanner()" data-i18n="vetRoutePlanner">Route planner</button>
+          <button class="btn btn-ghost" onclick="openVetAlert()" data-i18n="vetPublishAlert">Publish alert</button>
+          </div>
+        </div>
+        <div class="outbreak-forecast-banner" id="outbreak-banner" role="status" hidden></div>
+        <div class="vet-pane-switch" role="group" aria-label="Case views">
+          <button type="button" data-vet-pane="queue" aria-controls="vet-queue" aria-pressed="true" onclick="setVetPane('queue')" data-i18n="vetQueue">Case queue</button>
+          <button type="button" data-vet-pane="map" aria-controls="vet-map-pane" aria-pressed="false" onclick="setVetPane('map')" data-i18n="vetMap">Map</button>
+        </div>
+      <section id="vet-queue" class="vet-sidebar" aria-labelledby="vet-queue-title">
+        <div class="vet-pane-heading">
+          <h2 id="vet-queue-title" data-i18n="vetQueue">Case queue</h2>
+          <button class="btn btn-ghost" type="button" onclick="refreshVetDashboard()" data-i18n="vetRefreshCases">Refresh cases</button>
+        </div>
+        <div class="stats-bar">
+          <button type="button" class="stat-chip" data-vet-risk="" aria-pressed="true" onclick="setVetRisk('')"><span class="num" id="stat-total">0</span><span class="lbl" data-i18n="total">Total</span></button>
+          <button type="button" class="stat-chip critical" data-vet-risk="critical" aria-pressed="false" onclick="setVetRisk('critical')"><span class="num" id="stat-critical">0</span><span class="lbl" data-i18n="critical">Critical</span></button>
+          <button type="button" class="stat-chip high" data-vet-risk="high" aria-pressed="false" onclick="setVetRisk('high')"><span class="num" id="stat-high">0</span><span class="lbl" data-i18n="high">High</span></button>
+          <button type="button" class="stat-chip moderate" data-vet-risk="moderate" aria-pressed="false" onclick="setVetRisk('moderate')"><span class="num" id="stat-moderate">0</span><span class="lbl" data-i18n="moderate">Moderate</span></button>
+          <button type="button" class="stat-chip low" data-vet-risk="low" aria-pressed="false" onclick="setVetRisk('low')"><span class="num" id="stat-low">0</span><span class="lbl" data-i18n="low">Low</span></button>
+        </div>
+        <div class="filter-row">
+          <select id="filter-risk" aria-label="Risk level" onchange="applyFilters()">
+            <option value="" data-i18n="allRiskLevels">All risk levels</option>
+            <option value="critical" data-i18n="critical">Critical</option>
+            <option value="high" data-i18n="high">High</option>
+            <option value="moderate" data-i18n="moderate">Moderate</option>
+            <option value="low" data-i18n="low">Low</option>
+          </select>
+          <select id="filter-animal" aria-label="Animal" onchange="applyFilters()">
+            <option value="" data-i18n="allAnimals">All animals</option>
+            <option value="cow" data-i18n="animal_cow">Cow</option><option value="buffalo" data-i18n="animal_buffalo">Buffalo</option><option value="goat" data-i18n="animal_goat">Goat</option>
+            <option value="sheep" data-i18n="animal_sheep">Sheep</option><option value="pig" data-i18n="animal_pig">Pig</option><option value="poultry" data-i18n="animal_poultry">Poultry</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <select id="filter-status" aria-label="Case status" onchange="applyFilters()">
+            <option value="" data-i18n="allStatuses">All statuses</option>
+            <option value="new" data-i18n="new">New</option><option value="under_review" data-i18n="underReview">Under Review</option>
+            <option value="vet_assigned" data-i18n="vetAssigned">Vet Assigned</option><option value="visited" data-i18n="visited">Visited</option><option value="resolved" data-i18n="resolved">Resolved</option>
+          </select>
+          <input id="filter-village" aria-label="Village" placeholder="Search village…" data-i18n-placeholder="searchVillage" oninput="applyFilters()" style="flex:1; padding:8px; border-radius:8px; border:1px solid var(--line); font-size:12px;">
+        </div>
+        <div class="filter-row">
+          <label for="filter-sort" data-i18n="vetSort">Sort by</label>
+          <select id="filter-sort" onchange="applyFilters()"><option value="priority" data-i18n="vetPriority">Priority score</option><option value="newest" data-i18n="vetNewest">Newest</option></select>
+        </div>
+        <div class="case-list" id="case-list" aria-busy="false"></div>
+        <div id="vet-case-refresh-status" class="vet-case-refresh-status" role="status" hidden></div>
+      </section>
+
+      <section class="vet-map-wrap" id="vet-map-pane" aria-label="Case map">
+        <div id="map"></div>
+        <div id="vet-map-fallback" hidden></div>
+        <div class="map-toolbar">
+          <button id="btn-hotspots" type="button" aria-pressed="false" onclick="toggleHotspots()" data-i18n="vetHotspots">Hotspots</button>
+          <button type="button" onclick="locateMe()" data-i18n="myLocation">My location</button>
+        </div>
+        <div class="hotspot-badge" id="hotspot-info"></div>
+        <div class="map-legend">
+          <span><span class="dot" style="background:var(--risk-low)"></span><span data-i18n="mapLow">Low</span></span>
+          <span><span class="dot" style="background:var(--risk-moderate)"></span><span data-i18n="mapModerate">Moderate</span></span>
+          <span><span class="dot" style="background:var(--risk-high)"></span><span data-i18n="mapHigh">High</span></span>
+          <span><span class="dot" style="background:var(--risk-critical)"></span><span data-i18n="mapCritical">Critical</span></span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============ MODALS ============ -->
+<dialog id="modal-overlay" aria-labelledby="vet-modal-title">
+  <div class="modal-box" id="modal-box"></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/leaflet-markercluster/leaflet.markercluster.js"></script>
+<script src="js/api.js"></script>
+<script src="js/i18n.js"></script>
+<script src="/js/registration-location.js"></script>
+<script src="/js/photo-review.js"></script>
+<script src="js/app.js"></script>
+<script src="js/map.js"></script>
+<script src="js/voice-accessibility.js"></script>
+</body>
+</html>

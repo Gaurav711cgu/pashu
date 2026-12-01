@@ -1,0 +1,20 @@
+{
+  "name": "pashu-mitra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pashu Mitra — Livestock Disease Surveillance & Veterinary Support Platform",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:demo": "APP_MODE=demo node server.js",
+    "start:pilot": "APP_MODE=live HOST=127.0.0.1 SMS_PROVIDER= ANTHROPIC_API_KEY= OPENAI_API_KEY= GEMINI_API_KEY= node server.js",
+    "seed:demo": "node seed.js --demo",
+    "create-admin": "node create-admin.js",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node --test tests/e2e/tier*.test.js",
+    "verify": "node --test tests/unit/*.test.js tests/e2e/tier*.test.js"
+  }
+}

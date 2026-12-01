@@ -1,0 +1,290 @@
+#view-farmer {
+  background: var(--surface-alt);
+}
+
+#view-farmer .phone-shell {
+  background: var(--surface-alt);
+  box-shadow: 0 0 0 1px var(--border);
+  min-height: 100dvh;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+#view-farmer .phone-shell:has(.farmer-bottom-nav[hidden]) {
+  padding-bottom: 24px;
+}
+
+#view-farmer .top-header {
+  background: #17372e;
+  align-items: center;
+  padding: 16px 18px;
+}
+
+#view-farmer .top-header .greet {
+  min-width: 0;
+}
+
+#view-farmer .greet small {
+  margin-bottom: 3px;
+  color: #fff;
+}
+
+#view-farmer .top-header-controls {
+  gap: 3px;
+}
+
+#view-farmer .top-header-controls .lang-switch select {
+  border: 1px solid #9bac9d;
+  background: transparent;
+  color: #fff;
+}
+
+#view-farmer .farmer-home-start,
+#view-farmer .farmer-home-groups {
+  display: grid;
+  gap: 16px;
+  padding: 18px 16px 0;
+}
+
+#view-farmer .farmer-home-groups h2 {
+  margin: 0 0 7px;
+  font-size: 1.18rem;
+  color: var(--heading);
+}
+
+#view-farmer .farmer-report-hero.tile-report {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  padding: 12px;
+  border: 1px solid #17372e;
+  border-radius: 16px;
+  background: #1d4337;
+  color: #fff;
+  text-align: start;
+  font: 700 1.12rem var(--font-display, system-ui);
+}
+
+#view-farmer .farmer-action-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #e9b94f;
+  color: #17251c;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+#view-farmer .farmer-home-start .weather-strip {
+  margin: 0;
+  display: block;
+}
+
+#view-farmer .farmer-home-start .weather-strip[hidden] {
+  display: none !important;
+}
+
+#view-farmer .farmer-link-list,
+#view-farmer .farmer-case-filters {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+#view-farmer .farmer-link-list button,
+#view-farmer .farmer-emergency-link,
+#view-farmer .farmer-case-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  font: 650 .93rem var(--font-body, system-ui);
+}
+
+#view-farmer .farmer-link-list button + button {
+  border-top: 1px solid var(--border);
+}
+
+#view-farmer .farmer-emergency-link {
+  border: 1px solid var(--risk-critical);
+  border-radius: 12px;
+  color: var(--risk-critical);
+}
+
+#view-farmer .farmer-emergency-link strong {
+  color: var(--ink);
+}
+
+#view-farmer .farmer-case-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+#view-farmer .farmer-case-row .muted {
+  display: block;
+  margin-top: 4px;
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+#view-farmer .farmer-case-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 16px 0;
+  padding: 4px;
+}
+
+#view-farmer .farmer-case-filters button {
+  flex: 1 0 auto;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+}
+
+#view-farmer .farmer-case-filters button[aria-pressed="true"],
+#view-farmer .farmer-bottom-nav button[aria-current="page"] {
+  border-color: var(--border);
+  background: var(--surface-tint);
+  color: var(--accent-ink);
+  font-weight: 750;
+}
+
+#view-farmer .farmer-bottom-nav {
+  position: fixed;
+  z-index: 500;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100%, 480px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 6px max(6px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+#view-farmer .farmer-bottom-nav button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 51px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  font-size: .72rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+#view-farmer .farmer-bottom-nav svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#view-farmer .pm-accessibility-dock {
+  position: static;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px 16px 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+#view-farmer .farmer-progress {
+  padding: 12px 18px 0;
+}
+
+#view-farmer .farmer-progress p {
+  margin: 0 0 7px;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+#view-farmer .farmer-progress .step-dots {
+  padding: 0;
+}
+
+#view-farmer .farmer-form-action {
+  position: sticky;
+  z-index: 2;
+  bottom: env(safe-area-inset-bottom, 0px);
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 0;
+  background: var(--surface-alt);
+}
+
+#view-farmer .farmer-review-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+#view-farmer .farmer-review-row > button {
+  align-self: start;
+  padding: 6px 12px;
+  min-width: 44px;
+}
+
+#view-farmer .farmer-case-detail-summary {
+  margin: 0;
+}
+
+#view-farmer .farmer-case-detail-summary dd {
+  margin: 0 0 10px;
+}
+
+#view-farmer .farmer-case-detail-summary dd:last-child {
+  margin-bottom: 0;
+}
+
+#view-farmer .farmer-case-photo {
+  max-height: 250px;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+#view-farmer .farmer-offline-summary {
+  border-left: 4px solid var(--mustard-500);
+}
+
+#view-farmer .farmer-medicine-vet {
+  margin-top: 16px;
+}
+
+@media (max-width: 380px) {
+  #view-farmer .top-header { align-items: flex-start; flex-direction: column; }
+  #view-farmer .top-header-controls { justify-content: flex-start; }
+}

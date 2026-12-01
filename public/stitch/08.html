@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+
+<html class="h-full" data-screen="08" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><link href="/stitch/9a09b286.css" rel="stylesheet"/><script defer="" src="/js/api.js"></script><script defer="" src="/stitch/common.js"></script><script defer="" src="/stitch/workflows.js"></script></head><body class="bg-surface text-on-surface font-body-md min-h-full flex flex-col antialiased selection:bg-secondary-fixed"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(27,37,89,0.04)]"><div class="h-16 px-gutter-mobile flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="min-w-[48px] min-h-[48px] flex items-center justify-center text-primary active:bg-surface-variant/40 rounded transition-colors" data-export-onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><div class="flex flex-col"><span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">ODISHA AHVS FIELD</span><h1 class="font-title-md text-title-md text-primary font-semibold line-clamp-1 leading-snug">Step 3 Clinical Syndromes</h1></div></div><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16 pb-safe"><div class="flex flex-col w-full pb-32">
+<!-- Progress Header Component -->
+<div class="px-margin-mobile pt-space-md pb-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-code-sm text-label-code-sm text-secondary uppercase font-semibold">Triage Step 3 of 6</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Clinical Timeline</span>
+</div>
+<span class="font-label-code text-label-code text-primary font-bold">50%</span>
+</div>
+<!-- Stepper bar -->
+<div class="w-full bg-surface-variant h-1.5 rounded-full overflow-hidden flex">
+<div class="bg-primary-container h-full w-3/6 transition-all duration-300"></div>
+</div>
+</div>
+<!-- Retained Context Strip (Ledger Memo Bar) -->
+<div class="mx-margin-mobile my-space-xs p-space-sm bg-surface-container rounded-xl flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-xs shrink-0">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold uppercase">Subject &amp; Prior Data</span>
+<div class="flex items-center gap-1.5 truncate">
+<span class="font-title-md text-title-md text-primary font-semibold truncate">Cow #OD-BLS-8821</span>
+<span class="text-on-surface-variant text-[11px] shrink-0">• High Fever, Limping</span>
+</div>
+</div>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant bg-surface-container-highest px-2 py-0.5 rounded font-medium shrink-0 ml-2">SAVED</span>
+</div>
+<!-- Section 1: Question 1 - Duration -->
+<div class="px-margin-mobile pt-space-md flex flex-col">
+<div class="flex items-start justify-between gap-space-sm mb-space-xs">
+<div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold tracking-tight">How long has the animal shown these signs?</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Accurate onset tracking directly dictates antibiotic regimen &amp; MVU field response speed.</p>
+</div>
+</div>
+<!-- Duration Radios -->
+<div aria-label="Symptom Duration" class="flex flex-col gap-space-sm mt-space-sm" role="radiogroup">
+<!-- Option 1: Selected (< 24h) -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer transition-all active:scale-[0.99] ring-2 ring-primary" id="dur-opt-1">
+<input checked="" class="sr-only" data-export-onchange="updateDurationStyle(this)" name="duration" type="radio" value="under_24h"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-primary font-semibold">Started today</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Under 24 hours ago (Acute onset)</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary shrink-0 shadow-sm ml-2">
+<span class="material-symbols-outlined text-[16px] font-bold">check</span>
+</div>
+</label>
+<!-- Option 2: 2 to 3 days -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer transition-all active:scale-[0.99]" id="dur-opt-2">
+<input class="sr-only" data-export-onchange="updateDurationStyle(this)" name="duration" type="radio" value="2_to_3_days"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold">2 to 3 days</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Symptoms progressing over recent days</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 ml-2">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent"></span>
+</div>
+</label>
+<!-- Option 3: 4 to 7 days -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer transition-all active:scale-[0.99]" id="dur-opt-3">
+<input class="sr-only" data-export-onchange="updateDurationStyle(this)" name="duration" type="radio" value="4_to_7_days"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">date_range</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold">More than 3 days</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Persistent between 4 to 7 days</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 ml-2">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent"></span>
+</div>
+</label>
+<!-- Option 4: Chronic / Over 1 week -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer transition-all active:scale-[0.99]" id="dur-opt-4">
+<input class="sr-only" data-export-onchange="updateDurationStyle(this)" name="duration" type="radio" value="chronic"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">history_toggle_off</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Chronic / Over 1 week</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Prolonged state (&gt; 7 days)</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 ml-2">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent"></span>
+</div>
+</label>
+</div>
+</div>
+<!-- Divider Ribbon with Ledger Notch -->
+<div class="px-margin-mobile my-space-lg flex items-center gap-space-sm opacity-60">
+<div class="h-0.5 flex-1 bg-surface-variant"></div>
+<span class="material-symbols-outlined text-secondary text-[16px]">medical_services</span>
+<div class="h-0.5 flex-1 bg-surface-variant"></div>
+</div>
+<!-- Section 2: Reproductive & Pregnancy Status -->
+<div class="px-margin-mobile flex flex-col gap-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold uppercase">Pharmacological Safety Check</span>
+</div>
+<h3 class="font-title-md text-title-md text-primary font-bold mt-0.5">Reproductive &amp; Pregnancy Status</h3>
+<div class="p-space-sm bg-secondary-fixed/30 rounded-lg mt-space-xs flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">shield</span>
+<p class="font-body-sm text-body-sm text-on-surface leading-tight">
+          Critical for selecting safe medications and avoiding contraindicated treatments (e.g., abortifacient anti-inflammatories).
+        </p>
+</div>
+</div>
+<!-- Reproductive Options Container -->
+<div aria-label="Reproductive Status" class="flex flex-col gap-space-sm mt-space-xs" role="radiogroup">
+<!-- Sub-option: Pregnant -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl shadow-sm transition-all" id="preg-box-yes">
+<label class="p-space-md flex items-center justify-between cursor-pointer" data-export-onclick="togglePregnancyDetail(true)">
+<input class="sr-only" name="pregnancy_status" type="radio" value="pregnant"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0" id="preg-icon-yes">
+<span class="material-symbols-outlined text-[20px]">pregnant_woman</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold" id="preg-text-yes">Yes, currently pregnant</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Requires gestation-safe protocol</span>
+</div>
+</div>
+<div class="w-5 h-5 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0" id="preg-radio-yes">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent"></span>
+</div>
+</label>
+<!-- Dynamic Gestation Selector Drawer (Hidden initially) -->
+<div class="hidden px-space-md pb-space-md pt-space-xs flex flex-col gap-space-sm" id="gestation-drawer">
+<div class="h-0.5 w-full bg-surface-container"></div>
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold uppercase">Estimated Gestation Stage</span>
+<div class="grid grid-cols-3 gap-2">
+<button class="py-2.5 px-1 bg-surface-container rounded text-center text-on-surface font-body-sm active:bg-primary active:text-on-primary transition-colors text-xs font-semibold" data-export-onclick="selectGestation(this)" type="button">1st Tri (Mo 1-3)</button>
+<button class="py-2.5 px-1 bg-primary text-on-primary rounded text-center font-body-sm text-xs font-semibold" data-export-onclick="selectGestation(this)" type="button">2nd Tri (Mo 4-6)</button>
+<button class="py-2.5 px-1 bg-surface-container rounded text-center text-on-surface font-body-sm active:bg-primary active:text-on-primary transition-colors text-xs font-semibold" data-export-onclick="selectGestation(this)" type="button">3rd Tri (Mo 7-9+)</button>
+</div>
+</div>
+</div>
+<!-- Sub-option: Not pregnant [Default Selected] -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl shadow-sm ring-2 ring-primary transition-all" id="preg-box-no">
+<label class="p-space-md flex items-center justify-between cursor-pointer" data-export-onclick="togglePregnancyDetail(false)">
+<input checked="" class="sr-only" name="pregnancy_status" type="radio" value="not_pregnant"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0" id="preg-icon-no">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-primary font-semibold" id="preg-text-no">No / Not pregnant</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Standard formulary permissible</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary shrink-0 shadow-sm" id="preg-radio-no">
+<span class="material-symbols-outlined text-[16px] font-bold">check</span>
+</div>
+</label>
+</div>
+<!-- Sub-option: Not known / Not applicable -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl shadow-sm transition-all" id="preg-box-unknown">
+<label class="p-space-md flex items-center justify-between cursor-pointer" data-export-onclick="togglePregnancyDetail(false, 'unknown')">
+<input class="sr-only" name="pregnancy_status" type="radio" value="unknown"/>
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0" id="preg-icon-unk">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold" id="preg-text-unk">Not known / Not applicable</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Bull / Calf / Unverified history</span>
+</div>
+</div>
+<div class="w-5 h-5 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0" id="preg-radio-unk">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent"></span>
+</div>
+</label>
+</div>
+</div>
+</div>
+<!-- Reassurance & Data Retention Banner -->
+<div class="mx-margin-mobile mt-space-lg mb-space-md p-space-md rounded-xl bg-surface-container-low shadow-sm flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-primary font-semibold">Ledger auto-save enabled</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 leading-snug">
+        Your previous selections (<span class="font-semibold text-primary">Cow #OD-BLS-8821</span>, <span class="font-semibold text-primary">Fever</span>, <span class="font-semibold text-primary">Limping</span>) are safely preserved and retained if you navigate back.
+      </p>
+</div>
+</div>
+<!-- Field Protocol Advisory Stamp -->
+<div class="mx-margin-mobile p-space-sm rounded-lg bg-surface-container-highest/60 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[16px]">verified_user</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant uppercase">Bharat Pashudhan • NDLM Protocol Standard</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-secondary font-semibold">MVU-1962</span>
+</div>
+<!-- Sticky Bottom Navigation Bar -->
+<nav aria-label="Step navigation" class="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md px-margin-mobile py-space-sm pb-safe shadow-[0_-4px_16px_rgba(27,37,89,0.06)]">
+<div class="max-w-md mx-auto flex items-center gap-space-sm">
+<!-- Back Button -->
+<button class="h-12 px-space-md rounded-xl bg-surface-container text-primary font-label-action text-label-action font-semibold flex items-center justify-center gap-1 active:bg-surface-variant transition-colors min-w-[96px]" data-export-onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back</span>
+</button>
+<!-- Continue Primary Button (48px+ target) -->
+<button class="h-12 flex-1 rounded-xl bg-primary text-on-primary font-label-action text-label-action font-semibold flex items-center justify-center gap-2 shadow-md active:bg-primary-container transition-all active:scale-[0.98]" data-export-onclick="goToStep4()" type="button">
+<span>Continue to Photo</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</nav>
+</div>
+</main></body></html>

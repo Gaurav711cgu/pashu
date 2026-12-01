@@ -1,0 +1,50 @@
+'use strict';
+
+// Cache only the public Farmer app shell. API responses and uploads stay on the network.
+const shellCache = 'pashu-shell-v2';
+const shellFiles = new Set([
+  '/', '/stitch', '/stitch/',
+  ...['01','05','06','07','08','09','10','11','13'].map(screen => '/stitch/' + screen + '.html'),
+  ...['61705da8', '77a581d7', '83e856f2', '9a09b286', 'd8b42856'].map(hash => '/stitch/' + hash + '.css'),
+  '/stitch/common.js', '/stitch/entry.js', '/stitch/workflows.js', '/stitch/photo.js',
+  '/manifest.webmanifest', '/css/style.css', '/css/farmer.css', '/css/vet.css',
+  '/js/api.js', '/js/registration-location.js', '/js/photo-review.js', '/js/app.js', '/js/i18n.js', '/js/map.js', '/js/voice-accessibility.js',
+  '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
+  '/vendor/leaflet-markercluster/leaflet.markercluster.js',
+  '/vendor/leaflet-markercluster/MarkerCluster.css', '/vendor/leaflet-markercluster/MarkerCluster.Default.css',
+  '/assets/brand/pashu-mitra-logo-mono.svg', '/assets/brand/odisha-herd.webp',
+  '/assets/icons/favicon.svg', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
+  ...['cow', 'buffalo', 'goat', 'sheep', 'pig', 'poultry'].map((animal) => `/assets/species/species-${animal}.svg`),
+]);
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(shellCache).then((cache) => cache.addAll([...shellFiles])).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter((name) => name.startsWith('pashu-shell-') && name !== shellCache)
+      .map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || !shellFiles.has(url.pathname)) return;
+
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
+      if (response.ok) {
+        const copy = response.clone();
+        const cache = await caches.open(shellCache);
+        await cache.put(url.pathname, copy).catch(() => {});
+      }
+      if (response.status < 500) return response;
+    } catch {}
+    return (await caches.match(url.pathname, { cacheName: shellCache })) || Response.error();
+  })());
+});
