@@ -35,16 +35,47 @@
       [row.name,row.clinic,row.address,row.specialization].join(' ').toLowerCase().includes(word));
     for (const row of matching) {
       const c=document.createElement('article');
-      c.className='clinic-card bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-sm';
-      const phone=String(row.phone || row.tags?.phone || '').replace(/[\s().-]/g,'');
-      const dist=Number.isFinite(row.distanceKm)? row.distanceKm.toFixed(1)+' km':'Distance unavailable';
-      c.innerHTML='<div class="font-label-code-sm text-secondary">'+(categories.verified(row)?'Admin verified':'OpenStreetMap')+'</div><h3 class="font-headline-md text-primary-container">'+text(row.name)+'</h3><strong>'+dist+'</strong><p>'+text([row.clinic,row.address].filter(Boolean).join(' · '))+'</p>';
-      if (/^\+?\d{6,15}$/.test(phone)) c.insertAdjacentHTML('beforeend','<a class="font-label-action text-primary-container" href="tel:'+phone+'">Call</a>');
+      c.className='clinic-card bg-surface-container-lowest border border-outline-variant/40 p-space-md rounded-xl shadow-sm flex flex-col gap-space-sm transition-all cursor-pointer';
+      const isAppVet = categories.verified(row);
+      const badgeCls = isAppVet ? 'bg-primary text-on-primary' : 'bg-secondary-container text-on-secondary-container';
+      const badgeText = isAppVet ? 'Verified App Vet' : 'Real OSM Clinic';
+      const phone=String(row.phone || row.tags?.phone || row.tags?.['contact:phone'] || '').replace(/[\s().-]/g,'');
+      const hours=row.tags?.opening_hours ? 'Hours: ' + row.tags.opening_hours : '';
+      const dist=Number.isFinite(row.distanceKm)? row.distanceKm.toFixed(1)+' km away':'Distance unavailable';
+      c.innerHTML='<div class="flex items-center justify-between gap-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold '+badgeCls+'">'+badgeText+'</span><strong class="text-sm text-primary">'+dist+'</strong></div>' +
+        '<h3 class="font-headline-md text-primary-container font-bold">'+text(row.name)+'</h3>' +
+        '<p class="text-sm text-on-surface-variant">'+text([row.clinic,row.qualification,row.address,hours].filter(Boolean).join(' · '))+'</p>';
+      const actions=document.createElement('div');
+      actions.className='flex flex-wrap gap-3 pt-1';
+      if (/^\+?\d{6,15}$/.test(phone)) actions.insertAdjacentHTML('beforeend','<a class="px-3 py-1.5 rounded-lg bg-surface-container font-label-action text-xs font-semibold text-primary-container" href="tel:'+phone+'">Call</a>');
       if (isLocated(row)) {
-        const caption=document.createElement('span');caption.textContent=row.name;
-        L.circleMarker([row.lat,row.lng],{radius:5}).bindTooltip(caption).addTo(markers);
-        c.insertAdjacentHTML('beforeend','<a class="font-label-action text-primary-container" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;destination='+row.lat+','+row.lng+'">Directions</a>');
+        const dirUrl = new URL('https://www.google.com/maps/dir/');
+        dirUrl.searchParams.set('api', '1');
+        if (isLocated(origin)) dirUrl.searchParams.set('origin', origin.lat + ',' + origin.lng);
+        dirUrl.searchParams.set('destination', row.lat + ',' + row.lng);
+        const marker = L.circleMarker([row.lat, row.lng], {
+          radius: isAppVet ? 8 : 7,
+          color: isAppVet ? '#1b2559' : '#047857',
+          fillColor: isAppVet ? '#1b2559' : '#10b981',
+          fillOpacity: 0.85,
+          weight: 2,
+        }).addTo(markers);
+        marker.bindPopup('<strong>' + text(row.name) + '</strong><br/>' + badgeText + ' · ' + dist + (row.address ? '<br/>' + text(row.address) : ''));
+        marker.on('click', () => {
+          document.querySelectorAll('#directory article').forEach(a => a.classList.remove('ring-2', 'ring-primary'));
+          c.classList.add('ring-2', 'ring-primary');
+          c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+        c.onclick = (ev) => {
+          if (ev.target.closest('a')) return;
+          document.querySelectorAll('#directory article').forEach(a => a.classList.remove('ring-2', 'ring-primary'));
+          c.classList.add('ring-2', 'ring-primary');
+          map.setView([row.lat, row.lng], Math.max(map.getZoom(), 14));
+          marker.openPopup();
+        };
+        actions.insertAdjacentHTML('beforeend','<a class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-action text-xs font-semibold" target="_blank" rel="noopener" href="'+escapeHtml(dirUrl.toString())+'">Google Maps</a>');
       }
+      if (actions.children.length) c.append(actions);
       el('directory').append(c);
     }
     if (!matching.length && rows.length) notice.textContent='No matches for this search.';
@@ -76,9 +107,14 @@
     if(!navigator.geolocation){el('origin-note').textContent='GPS unavailable. Tap the map to choose a pin.';return;}
     el('origin-note').textContent='Getting GPS location…';
     const generation=request;
-    navigator.geolocation.getCurrentPosition(({coords})=>{
+    const onOk = ({coords})=>{
       if(generation===request) load({lat:coords.latitude,lng:coords.longitude},'Current GPS (±'+Math.round(coords.accuracy)+' m)');
-    },()=>{if(generation===request)el('origin-note').textContent='GPS unavailable. Tap the map to choose a pin.';},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+    };
+    const onFail = ()=>{if(generation===request)el('origin-note').textContent='GPS unavailable. Tap the map to choose a pin.';};
+    navigator.geolocation.getCurrentPosition(onOk,(err)=>{
+      if(err && err.code===1) return onFail();
+      navigator.geolocation.getCurrentPosition(onOk,onFail,{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+    },{enableHighAccuracy:true,timeout:7000,maximumAge:0});
   };
   map.on('click',e=>load({lat:e.latlng.lat,lng:e.latlng.lng},'Selected map pin'));
   el('searchInput').oninput=render;
