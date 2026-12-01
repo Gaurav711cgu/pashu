@@ -220,10 +220,10 @@
       document.getElementById('pm-bottom-nav')?.remove();
       const mainEl = $('main');
       if (mainEl) mainEl.style.paddingBottom = '9rem';
-      all('.sticky').forEach(el => {
-        if (el.className.includes('bottom-0')) {
-          el.style.bottom = '60px';
-          el.style.zIndex = '40';
+      all('[class*="bottom-0"]').forEach(el => {
+        if (el.id !== 'pm-bottom-nav' && el.tagName !== 'NAV') {
+          el.style.bottom = '62px';
+          el.style.zIndex = '45';
         }
       });
       const items = page >= 29 ? [
