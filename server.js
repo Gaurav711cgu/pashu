@@ -9,6 +9,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { URL } = require('url');
 
 const {
@@ -733,11 +734,14 @@ function createApp(options = {}) {
   }
 
   function sendJSON(req, res, status, obj, extraHeaders = {}) {
-    const body = JSON.stringify(obj);
+    const raw = Buffer.from(JSON.stringify(obj));
+    const canGzip = raw.length >= 1024 && String(req.headers['accept-encoding'] || '').includes('gzip');
+    const body = canGzip ? zlib.gzipSync(raw) : raw;
     res.writeHead(status, baseHeaders(req, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Length': Buffer.byteLength(body),
+      'Content-Length': body.length,
       'Cache-Control': 'no-store',
+      ...(canGzip ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
       ...extraHeaders,
     }));
     res.end(body);
@@ -1092,6 +1096,28 @@ function createApp(options = {}) {
           return;
         }
         fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+
+      if (!isUpload) {
+        if (ext === '.html') {
+          extra['Cache-Control'] = 'no-cache';
+        } else if (['.woff2', '.jpg', '.jpeg', '.png', '.webp', '.svg', '.ico'].includes(ext)) {
+          extra['Cache-Control'] = 'public, max-age=86400';
+        } else {
+          extra['Cache-Control'] = 'public, max-age=300, stale-while-revalidate=3600';
+        }
+      }
+      const compressible = !isUpload && req.method === 'GET' && stat.size >= 1024 &&
+        ['.html', '.js', '.css', '.svg', '.json'].includes(ext) &&
+        String(req.headers['accept-encoding'] || '').includes('gzip');
+      if (compressible) {
+        res.writeHead(200, baseHeaders(req, {
+          ...extra,
+          'Content-Encoding': 'gzip',
+          Vary: 'Accept-Encoding',
+        }));
+        fs.createReadStream(filePath).pipe(zlib.createGzip()).pipe(res);
         return;
       }
 

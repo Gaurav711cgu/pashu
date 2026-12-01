@@ -215,6 +215,11 @@
     route(14);
   }
   try {
+    if (page >= 6 && page <= 11) {
+      all('main p.text-on-surface-variant, main .font-label-code-sm').forEach(el => {
+        if (!el.closest('button') && !el.closest('label') && !el.id) el.hidden = true;
+      });
+    }
     const speakText = (text) => {
       if (!('speechSynthesis' in window) || !text) return;
       window.speechSynthesis.cancel();
