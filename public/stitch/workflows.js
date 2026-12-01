@@ -155,6 +155,35 @@
   }
   const back={6:5,7:6,8:7,9:8,10:9,11:10,12:5,13:5,15:14,17:16,19:5,20:5,21:5,22:5,25:23,26:25,27:25,28:23};
   if(back[page])bind(/^arrow_back/,()=>route(back[page],page>=25?selectedId:null),'header button,main button,main a');
+  if (page >= 5 && page <= 28 && !document.getElementById('pm-top-nav')) {
+    const isVet = page >= 23;
+    const links = isVet
+      ? [[23,'Triage Queue'],[24,'Field Map & Route'],[27,'Publish Advisory']]
+      : [[5,'Home'],[6,'Report Sick'],[14,'My Cases'],[16,'My Herd'],[18,'Nearby Vets'],[19,'Herd Care AI'],[20,'Alerts'],[22,'1962 Help']];
+    const bar = document.createElement('nav');
+    bar.id = 'pm-top-nav';
+    bar.setAttribute('aria-label', 'Primary navigation');
+    bar.className = 'sticky top-0 z-40 w-full bg-surface/95 backdrop-blur border-b border-outline-variant/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm';
+    const navItems = links.map(([n, title]) => {
+      const active = n === page;
+      const cls = active
+        ? 'bg-primary text-on-primary'
+        : 'bg-surface-container hover:bg-surface-container-high text-primary';
+      return '<a href="' + stitchURL(n) + '" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ' + cls + '">' + E(title) + '</a>';
+    }).join('');
+    bar.innerHTML =
+      '<div class="flex flex-wrap items-center gap-1.5">' +
+      '<span class="font-bold text-primary text-sm mr-2">Pashu Mitra · ' + (isVet ? 'Vet' : 'Farmer') + '</span>' +
+      navItems +
+      '</div>' +
+      '<div class="flex items-center gap-2">' +
+      (isVet ? '<button type="button" data-action="nav-refresh" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container hover:bg-surface-container-high text-primary">Refresh</button>' : '') +
+      '<button type="button" data-action="nav-logout" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-error-container text-on-error-container hover:opacity-90">Sign out</button>' +
+      '</div>';
+    document.body.prepend(bar);
+    action('nav-logout', logout);
+    if (isVet) action('nav-refresh', () => route(23));
+  }
   function newReport(animal) {
     sessionStorage.removeItem(draftKey);
     sessionStorage.setItem(draftKey,JSON.stringify({ownerId:Auth.user.id,clientRequestId:crypto.randomUUID(),animalType:animal?.animalType,animalId:animal?.id}));
@@ -199,8 +228,6 @@
       blocks[3].innerHTML=card('Latest case',reports[0]?summary([['Animal',reports[0].animalType],['Status',label(reports[0].status)]])+jump('View case',15,reports[0].id):'<p>Your submitted reports will appear here.</p>');
       bind(/Weather & Herd Care|View Tips/,()=>route(19));bind(/Disease Alerts/,()=>route(20));bind(/Medicine Info/,()=>route(21));
       blocks[5].remove(); act(blocks[6],()=>route(22));
-
-      blocks[0].insertAdjacentHTML('beforeend',' '+button('Sign out','logout')); action('logout',logout);
     }
     if(page===6){
       if(draft.ownerId!==Auth.user.id){sessionStorage.removeItem(draftKey); Object.keys(draft).forEach(k=>delete draft[k]);update({ownerId:Auth.user.id,clientRequestId:crypto.randomUUID()});}
@@ -551,7 +578,7 @@
         '</div></form>');
       const {reports} = vet.verificationStatus === 'verified' ? await api('/reports') : {reports:[]};
       blocks[0].innerHTML = '<h1 class="text-primary font-bold text-2xl">Veterinary triage queue</h1>' +
-        '<p>' + E(vet.name) + '</p>' + profile + '<div class="flex flex-wrap gap-2 mt-2">' + button('Refresh status & queue', 'refresh-queue') + ' ' + button('Sign out','logout') + '</div>';
+        '<p class="text-sm text-on-surface-variant mb-2">' + E(vet.name) + '</p>' + profile;
       action('refresh-queue', () => route(23));
       action('vet-gps', () => {
         if (!navigator.geolocation) { message('GPS unavailable in this browser.'); return; }
