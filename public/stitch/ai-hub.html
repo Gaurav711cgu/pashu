@@ -86,7 +86,7 @@
           <div class="space-y-3 rounded-xl bg-slate-50 p-4 border border-slate-200">
             <h4 class="font-bold text-sm text-slate-900">2. Instant Symptom Risk Triage</h4>
             <select id="triageSpecies" class="w-full rounded-xl border-slate-300 text-sm">
-              <option value="cattle">Cattle (Cow / Bull)</option>
+              <option value="cow">Cattle (Cow / Bull)</option>
               <option value="buffalo">Buffalo</option>
               <option value="goat">Goat</option>
               <option value="sheep">Sheep</option>
@@ -304,11 +304,12 @@
         try {
           const data = await apiCall('/ai/analyze-image', {
             method: 'POST',
-            body: { imageDataUrl: reader.result, shareForVision: true },
+            body: { photoData: reader.result, shareForVision: true },
           });
-          out.innerHTML = `<div><strong>Finding:</strong> ${data.finding || data.label || 'analyzed'}</div>` +
-            `<div><strong>Confidence:</strong> ${data.confidence != null ? Math.round(data.confidence * 100) + '%' : '—'}</div>` +
-            `<div class="text-slate-500 mt-1">${data.summary || data.note || 'Pre-screen only; vet confirms.'}</div>`;
+          const vr = data.visualReview || data;
+          out.innerHTML = `<div><strong>Finding:</strong> ${vr.finding || vr.label || data.label || 'analyzed'}</div>` +
+            `<div><strong>Confidence:</strong> ${vr.confidence != null ? Math.round(vr.confidence * 100) + '%' : '—'}</div>` +
+            `<div class="text-slate-500 mt-1">${vr.summary || vr.note || data.note || 'Pre-screen only; vet confirms.'}</div>`;
         } catch (err) {
           out.innerHTML = `<p class="text-red-700">${err.message}</p>`;
         }
