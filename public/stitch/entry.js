@@ -337,4 +337,43 @@ if (stitchScreen === 4) {
   backToApp.textContent = '← Farmer / Veterinarian sign in';
   el('main').append(backToApp);
   if (StitchAdmin.token) stitchAdminApi('/me').then(({ user }) => { if (user.role === 'admin') go(29); }).catch(() => {});
+  stitchAdminApi('/admin/bootstrap/status').then(({ needsSetup, requiresSetupKey }) => {
+    if (!needsSetup) return;
+    const box = document.createElement('section');
+    box.id = 'admin-bootstrap-box';
+    box.className = 'mb-6 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-3';
+    box.innerHTML =
+      '<div class="text-xs font-semibold uppercase tracking-wider text-primary">First-Time Setup</div>' +
+      '<h2 class="text-lg font-bold text-on-surface">Create First Admin Account</h2>' +
+      '<p class="text-xs text-on-surface-variant">No admin exists yet. Once created, this setup form permanently locks.</p>' +
+      '<input id="boot-name" type="text" placeholder="Full Name" class="w-full p-3 rounded-xl bg-surface text-sm border border-outline-variant/20"/>' +
+      '<input id="boot-email" type="email" placeholder="Admin Email" class="w-full p-3 rounded-xl bg-surface text-sm border border-outline-variant/20"/>' +
+      '<input id="boot-pass" type="password" placeholder="Password (min 8 chars)" class="w-full p-3 rounded-xl bg-surface text-sm border border-outline-variant/20"/>' +
+      (requiresSetupKey ? '<input id="boot-key" type="password" placeholder="Admin Setup Key" class="w-full p-3 rounded-xl bg-surface text-sm border border-outline-variant/20"/>' : '') +
+      '<label class="flex items-center gap-2 text-xs text-on-surface"><input id="boot-mfa" type="checkbox" checked/> Enable 30s Authenticator MFA (Recommended)</label>' +
+      '<button id="boot-submit" type="button" class="w-full py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm">Create Admin Account</button>' +
+      '<div id="boot-result" class="hidden p-3 rounded-xl bg-surface text-xs space-y-2"></div>';
+    el('main').prepend(box);
+    const btn = el('#boot-submit');
+    btn.onclick = run(btn, async () => {
+      const email = el('#boot-email').value.trim();
+      const data = await stitchAdminApi('/admin/bootstrap', {
+        method: 'POST',
+        body: {
+          name: el('#boot-name').value.trim(),
+          email,
+          password: el('#boot-pass').value,
+          setupKey: el('#boot-key')?.value,
+          enableMfa: el('#boot-mfa').checked,
+        },
+      });
+      el('#admin-email').value = email;
+      const resBox = el('#boot-result');
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = data.mfaSecret
+        ? `<p class="font-semibold text-primary">Admin created! Add this secret to Google Authenticator / Authy before signing in:</p><code class="block p-2 rounded bg-surface-container-high break-all select-all">${data.mfaSecret}</code><p class="text-on-surface-variant break-all">${data.otpauthUri}</p><button id="boot-done" type="button" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-semibold">Continue to Sign In</button>`
+        : '<p class="font-semibold text-primary">Admin created! You can sign in below now.</p>';
+      el('#boot-done')?.addEventListener('click', () => box.remove());
+    });
+  }).catch(() => {});
 }

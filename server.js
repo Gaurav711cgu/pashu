@@ -1703,6 +1703,72 @@ function createApp(options = {}) {
       return sendJSON(req, res, 200, { ok: true });
     }
 
+    // ---- FIRST-ADMIN BOOTSTRAP (ONLY WHEN 0 ADMINS EXIST) ----------------
+    if (pathname === '/api/admin/bootstrap/status' && method === 'GET') {
+      store.reloadAdminsIfModified();
+      const adminCount = Object.keys(db.admins || {}).length;
+      return sendJSON(req, res, 200, {
+        needsSetup: adminCount === 0,
+        requiresSetupKey: Boolean(process.env.ADMIN_SETUP_KEY),
+      });
+    }
+
+    if (pathname === '/api/admin/bootstrap' && method === 'POST') {
+      store.reloadAdminsIfModified();
+      if (Object.keys(db.admins || {}).length > 0) {
+        return sendJSON(req, res, 403, {
+          error: 'An admin account already exists. Sign in instead.',
+          code: 'admin_already_exists',
+        });
+      }
+
+      const b = await readBody(req);
+      if (process.env.ADMIN_SETUP_KEY && b.setupKey !== process.env.ADMIN_SETUP_KEY) {
+        return sendJSON(req, res, 403, {
+          error: 'Invalid setup key.',
+          code: 'invalid_setup_key',
+        });
+      }
+
+      const nameRes = sanitizeString(b.name, { field: 'name', minLen: 2, maxLen: 120, required: true });
+      if (!nameRes.ok) {
+        return sendJSON(req, res, 400, { error: nameRes.error, code: nameRes.code });
+      }
+      const emailRes = normalizeEmail(b.email);
+      if (!emailRes.ok) {
+        return sendJSON(req, res, 400, { error: emailRes.error, code: emailRes.code });
+      }
+      if (typeof b.password !== 'string' || b.password.length < 8) {
+        return sendJSON(req, res, 400, { error: 'Password must be at least 8 characters.' });
+      }
+
+      const email = emailRes.email;
+      const enableMfa = b.enableMfa !== false;
+      const passwordHash = await hashPassword(b.password);
+      const mfaSecret = enableMfa ? generateTotpSecret() : null;
+
+      safeSet(db.admins, email, {
+        id: uid('admin'),
+        name: nameRes.value,
+        email,
+        passwordHash,
+        mfaEnabled: enableMfa,
+        mfaSecret,
+        disabled: false,
+        createdAt: new Date().toISOString(),
+      });
+
+      logSecurity(email, 'admin', 'admin_bootstrapped', { mfaEnabled: enableMfa });
+      store.saveSync();
+
+      return sendJSON(req, res, 201, {
+        ok: true,
+        admin: { id: safeGet(db.admins, email).id, name: nameRes.value, email, mfaEnabled: enableMfa },
+        mfaSecret,
+        otpauthUri: enableMfa ? buildOtpAuthUri(email, mfaSecret, 'PashuMitra') : null,
+      });
+    }
+
     // ---- ADMIN LOGIN ------------------------------------------------------
     if (pathname === '/api/admin/login' && method === 'POST') {
       store.reloadAdminsIfModified();

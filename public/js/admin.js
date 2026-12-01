@@ -1024,3 +1024,51 @@ function formatDate(value, withTime = false) {
 
 function formatStatus(status) { return status ? cap(status.replaceAll('_', ' ')) : '—'; }
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+(async function initAdminBootstrap() {
+  try {
+    const { needsSetup, requiresSetupKey } = await adminApi('/admin/bootstrap/status');
+    const loginView = document.getElementById('admin-view-login');
+    if (!needsSetup || !loginView) return;
+    const card = document.createElement('div');
+    card.id = 'admin-bootstrap-card';
+    card.style.cssText = 'max-width:440px;margin:0 auto 1.25rem;padding:1.25rem;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;';
+    card.innerHTML =
+      '<h3 style="margin:0 0 0.25rem;font-size:1.05rem;">First-Time Admin Setup</h3>' +
+      '<p style="margin:0 0 0.75rem;font-size:0.85rem;color:#475569;">No admin exists yet. Create the first admin account (locks permanently after creation).</p>' +
+      '<div style="display:grid;gap:0.5rem;">' +
+      '<input id="boot-name" type="text" placeholder="Full Name" style="padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;"/>' +
+      '<input id="boot-email" type="email" placeholder="Admin Email" style="padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;"/>' +
+      '<input id="boot-pass" type="password" placeholder="Password (min 8 chars)" style="padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;"/>' +
+      (requiresSetupKey ? '<input id="boot-key" type="password" placeholder="Admin Setup Key" style="padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;"/>' : '') +
+      '<label style="font-size:0.85rem;display:flex;align-items:center;gap:0.4rem;"><input id="boot-mfa" type="checkbox" checked/> Enable 30s Authenticator MFA</label>' +
+      '<button id="boot-submit" type="button" style="padding:0.65rem;border:none;border-radius:8px;background:#1b5e20;color:#fff;font-weight:600;cursor:pointer;">Create Admin Account</button>' +
+      '<div id="boot-msg" style="font-size:0.82rem;"></div>' +
+      '</div>';
+    loginView.prepend(card);
+    document.getElementById('boot-submit').onclick = async () => {
+      const msg = document.getElementById('boot-msg');
+      msg.textContent = '';
+      try {
+        const email = document.getElementById('boot-email').value.trim();
+        const data = await adminApi('/admin/bootstrap', {
+          method: 'POST',
+          body: {
+            name: document.getElementById('boot-name').value.trim(),
+            email,
+            password: document.getElementById('boot-pass').value,
+            setupKey: document.getElementById('boot-key')?.value,
+            enableMfa: document.getElementById('boot-mfa').checked,
+          },
+        });
+        document.getElementById('admin-email').value = email;
+        msg.innerHTML = data.mfaSecret
+          ? `<strong>Created!</strong> Add this secret to Google Authenticator/Authy:<br><code style="display:block;padding:0.4rem;background:#e2e8f0;border-radius:6px;margin:0.4rem 0;word-break:break-all;">${data.mfaSecret}</code>`
+          : '<strong>Created!</strong> Sign in below.';
+      } catch (e) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = e.message;
+      }
+    };
+  } catch {}
+})();
