@@ -215,17 +215,52 @@
     route(14);
   }
   try {
+    const speakText = (text) => {
+      if (!('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text));
+      const lang = Auth.user?.language;
+      u.lang = lang === 'or' ? 'or-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    };
+    const listenBtn = (getText, labelText = 'Listen') => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-primary text-xs font-semibold';
+      b.innerHTML = `<span class="material-symbols-outlined text-[18px]">volume_up</span><span>${labelText}</span>`;
+      b.onclick = () => speakText(typeof getText === 'function' ? getText() : getText);
+      return b;
+    };
     if(page===5){
       const {reports}=await api('/reports').catch(error => { if (!(error instanceof TypeError)) throw error; return {reports:[]}; });
       blocks[0].innerHTML = '<h1 class="text-primary font-bold text-xl">Namaskar, ' + E(Auth.user.name) + '</h1>' +
         button('Notifications','notifications');
       action('notifications', async () => {
         const {notifications} = await api('/notifications');
-        message(notifications[0]?.message || 'No notifications.');
+        const msg = notifications[0]?.message || 'No notifications.';
+        message(msg);
+        speakText(msg);
       });
-      act(blocks[1],()=>newReport());
+      blocks[1].innerHTML =
+        '<div class="grid grid-cols-2 gap-3">' +
+          '<button id="fh-report" type="button" class="p-4 rounded-2xl bg-primary text-on-primary flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
+            '<span class="material-symbols-outlined text-[34px]">medical_services</span><span class="text-sm font-bold">Sick Animal</span></button>' +
+          '<button id="fh-doctor" type="button" class="p-4 rounded-2xl bg-surface-container-high text-primary flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
+            '<span class="material-symbols-outlined text-[34px]">local_hospital</span><span class="text-sm font-bold">Find Doctor</span></button>' +
+          '<button id="fh-cases" type="button" class="p-4 rounded-2xl bg-surface-container-high text-primary flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
+            '<span class="material-symbols-outlined text-[34px]">assignment</span><span class="text-sm font-bold">My Cases</span></button>' +
+          '<button id="fh-help" type="button" class="p-4 rounded-2xl bg-error-container text-on-error-container flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
+            '<span class="material-symbols-outlined text-[34px]">call</span><span class="text-sm font-bold">1962 Help</span></button>' +
+        '</div>';
+      $('#fh-report').onclick = () => newReport();
+      $('#fh-doctor').onclick = () => route(18);
+      $('#fh-cases').onclick = () => route(14);
+      $('#fh-help').onclick = () => route(22);
       blocks[2].remove();
-      blocks[3].innerHTML=card('Latest case',reports[0]?summary([['Animal',reports[0].animalType],['Status',label(reports[0].status)]])+jump('View case',15,reports[0].id):'<p>Your submitted reports will appear here.</p>');
+      const latest = reports[0];
+      blocks[3].innerHTML=card('Latest case',latest?summary([['Animal',label(latest.animalType)],['Status',label(latest.status)]])+jump('View case',15,latest.id):'<p>No active cases.</p>');
+      if (latest) blocks[3].append(listenBtn(() => `${label(latest.animalType)}. Status: ${label(latest.status)}.`));
       bind(/Weather & Herd Care|View Tips/,()=>route(19));bind(/Disease Alerts/,()=>route(20));bind(/Medicine Info/,()=>route(21));
       blocks[5].remove(); act(blocks[6],()=>route(22));
     }
@@ -375,6 +410,7 @@
         step.textContent = text;
         guidance.append(step);
       }
+      $('#receipt-guidance').append(listenBtn(() => `${$('#receipt-risk').textContent}. ${(report.precautions || []).join('. ')}`));
       $('#receipt-guidance').append(guidance);
       act($('[aria-label="Dismiss and go home"]'), () => route(5));
       bind(/Find a veterinarian/, () => route(18));
@@ -634,6 +670,11 @@
         const reply = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
         chatHistory.push({ role: 'user', text: q }, { role: 'assistant', text: reply });
         $('#care-answer').textContent = reply;
+        if (!$('#care-listen-btn')) {
+          const lb = listenBtn(() => $('#care-answer').textContent, 'Listen');
+          lb.id = 'care-listen-btn';
+          $('#care-answer').insertAdjacentElement('afterend', lb);
+        }
         const vs = data.vetSummary;
         if (vs && vs.structuredNote) {
           $('#care-vet-summary').innerHTML = card('Vet-Ready Summary (for your report)',
@@ -1086,7 +1127,7 @@
         setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
     }
-    if (page >= 5 && page <= 28 && !document.getElementById('ai-hub-pill')) {
+    if (page >= 23 && page <= 28 && !document.getElementById('ai-hub-pill')) {
       const pill = document.createElement('a');
       pill.id = 'ai-hub-pill';
       pill.href = '/stitch/ai-hub.html';
