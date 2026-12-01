@@ -1,4 +1,8 @@
 /* Compatibility utility rules for Stitch HTML classes missing from compiled exports */
+[hidden] {
+  display: none !important;
+}
+
 .rounded-DEFAULT {
   border-radius: 0.5rem;
 }

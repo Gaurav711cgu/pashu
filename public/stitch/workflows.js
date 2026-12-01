@@ -81,7 +81,10 @@
     const host = blocks.length > 1 ? content : (blocks[0] || content);
     const children = Array.from(host.children).filter((el) => el.id !== 'stitch-live-panel');
     if (!preserveStatic && children.length > 1) {
-      for (const el of children.slice(1)) el.hidden = true;
+      for (const el of children.slice(1)) {
+        el.hidden = true;
+        el.style.display = 'none';
+      }
     }
     let panel = document.getElementById('stitch-live-panel');
     if (!panel) {
