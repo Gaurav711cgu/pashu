@@ -248,7 +248,13 @@
         sel.innerHTML = states.map((s) => `<option value="${s}">${s}</option>`).join('');
         stateEl.replaceWith(sel);
       }
-      for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) document.getElementById(id).value=draft[key] || (key==='state' ? 'Odisha' : '');
+      for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) {
+        const fieldEl = document.getElementById(id);
+        fieldEl.value = draft[key] || (key === 'state' ? 'Odisha' : '');
+        const saveField = () => update({ [key]: fieldEl.value.trim() });
+        fieldEl.addEventListener('input', saveField);
+        fieldEl.addEventListener('change', saveField);
+      }
       $('#coordsDisplay').textContent=Number.isFinite(draft.lat)?draft.lat.toFixed(4)+', '+draft.lng.toFixed(4):'No coordinates selected';
       act($('#gpsBtn'), () => new Promise((resolve, reject) => {
         const unavailable = () => reject(new Error('GPS is unavailable. Enter the village and district instead.'));
