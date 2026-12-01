@@ -1086,6 +1086,14 @@
         setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
     }
+    if (page >= 5 && page <= 28 && !document.getElementById('ai-hub-pill')) {
+      const pill = document.createElement('a');
+      pill.id = 'ai-hub-pill';
+      pill.href = '/stitch/ai-hub.html';
+      pill.className = 'fixed bottom-20 right-4 z-40 px-3.5 py-2 rounded-full bg-primary text-on-primary text-xs font-bold shadow-lg flex items-center gap-1.5';
+      pill.innerHTML = '<span class="material-symbols-outlined text-[16px]">auto_awesome</span> AI Hub';
+      document.body.appendChild(pill);
+    }
   } catch (error) {
     replace('Page unavailable',card('Try again', '<p>'+E(error.message)+'</p>')+jump('Return to dashboard',page>=29?29:page>=23?23:5), { keepBlocks: 0 });
   }

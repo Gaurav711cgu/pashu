@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pashu Mitra AI Hub — How AI Helps Farmers &amp; Doctors</title>
+  <link rel="manifest" href="/manifest.json"/>
+  <meta name="theme-color" content="#1B5E20"/>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <a id="backHomeLink" href="/stitch/1.html" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Back">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </a>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-[#1B5E20] leading-tight">Pashu Mitra AI Hub</h1>
+          <p class="text-xs text-slate-500">Transparent AI for Farmers &amp; Veterinarians</p>
+        </div>
+      </div>
+      <span id="roleBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-[#1B5E20] border border-emerald-200">Guest Preview</span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+    <!-- Hero Banner -->
+    <section class="rounded-2xl bg-gradient-to-br from-[#1B5E20] to-emerald-800 text-white p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full">How AI Works Here</span>
+        <span id="healthAiBadge" class="text-xs bg-black/20 px-2.5 py-1 rounded-full">Checking live AI status...</span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-extrabold mb-2">AI Assists Triage &amp; Doctors — Never Replaces the Vet</h2>
+      <p class="text-sm text-emerald-50/90 leading-relaxed">
+        Pashu Mitra combines a <strong>ConvNeXt-Tiny</strong> visual lesion pre-screener, <strong>multilingual symptom NLP + Bayesian species triage</strong>, <strong>ICAR/DAHD-grounded Gemini advice</strong>, and <strong>DBSCAN + 2-opt outbreak routing</strong> so rural farmers get fast guidance and doctors reach critical cases faster.
+      </p>
+    </section>
+
+    <!-- Interactive Role Tabs -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="flex border-b border-slate-200 bg-slate-50">
+        <button id="tabFarmerBtn" type="button" class="flex-1 py-3.5 px-4 text-sm font-bold text-[#1B5E20] bg-white border-b-2 border-[#1B5E20] flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">agriculture</span> Farmer AI Assistant
+        </button>
+        <button id="tabDoctorBtn" type="button" class="flex-1 py-3.5 px-4 text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">medical_services</span> Doctor AI Copilot
+        </button>
+      </div>
+
+      <!-- Farmer AI Panel -->
+      <div id="farmerPanel" class="p-4 sm:p-6 space-y-6">
+        <div id="farmerAuthNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>Sign in as a <strong>Farmer</strong> to run live Herd Care AI, Symptom Triage, and Photo Pre-Screening.</span>
+          <a href="/stitch/1.html" class="px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white font-semibold">Sign In</a>
+        </div>
+
+        <!-- 1. Live Farmer Chat -->
+        <div class="space-y-3">
+          <h3 class="font-bold text-slate-900 flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#1B5E20]">chat</span>
+            1. Ask Herd Care AI (Gemini + ICAR/DAHD Citations)
+          </h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="quick-q px-2.5 py-1 rounded-full text-xs bg-emerald-50 text-[#1B5E20] border border-emerald-200">Cow has high fever and mouth blisters</button>
+            <button type="button" class="quick-q px-2.5 py-1 rounded-full text-xs bg-emerald-50 text-[#1B5E20] border border-emerald-200">Heat stress diet &amp; water tips for buffalo</button>
+            <button type="button" class="quick-q px-2.5 py-1 rounded-full text-xs bg-emerald-50 text-[#1B5E20] border border-emerald-200">Goat stopped eating and has diarrhea</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="farmerChatInput" type="text" placeholder="Describe animal symptoms or ask a care question..." class="flex-1 rounded-xl border-slate-300 text-sm"/>
+            <button id="farmerChatSend" type="button" class="px-4 py-2.5 rounded-xl bg-[#1B5E20] text-white text-sm font-semibold">Ask AI</button>
+          </div>
+          <div id="farmerChatOutput" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm space-y-2"></div>
+        </div>
+
+        <hr class="border-slate-200"/>
+
+        <!-- 2. Live Triage & Photo Pre-Screen -->
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="space-y-3 rounded-xl bg-slate-50 p-4 border border-slate-200">
+            <h4 class="font-bold text-sm text-slate-900">2. Instant Symptom Risk Triage</h4>
+            <select id="triageSpecies" class="w-full rounded-xl border-slate-300 text-sm">
+              <option value="cattle">Cattle (Cow / Bull)</option>
+              <option value="buffalo">Buffalo</option>
+              <option value="goat">Goat</option>
+              <option value="sheep">Sheep</option>
+              <option value="poultry">Poultry</option>
+              <option value="pig">Pig</option>
+            </select>
+            <input id="triageText" type="text" placeholder="e.g. fever, mouth blisters, not eating" class="w-full rounded-xl border-slate-300 text-sm"/>
+            <button id="triageRunBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Run AI Triage Preview</button>
+            <div id="triageOutput" class="hidden text-xs bg-white p-3 rounded-lg border border-slate-200 space-y-1"></div>
+          </div>
+
+          <div class="space-y-3 rounded-xl bg-slate-50 p-4 border border-slate-200">
+            <h4 class="font-bold text-sm text-slate-900">3. ConvNeXt Photo Pre-Screener</h4>
+            <p class="text-xs text-slate-600">Upload a photo to test the 4-class visual lesion pre-screener (`visible_swelling`, `visible_wound`, `no_clear_finding`, `unclear`).</p>
+            <input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600"/>
+            <div id="photoOutput" class="hidden text-xs bg-white p-3 rounded-lg border border-slate-200 space-y-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doctor AI Panel -->
+      <div id="doctorPanel" class="hidden p-4 sm:p-6 space-y-5">
+        <div id="doctorAuthNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>Sign in as a <strong>Verified Veterinarian</strong> (or Admin) to run live Outbreak Forecast &amp; Clinical Copilot tools.</span>
+          <a href="/stitch/1.html" class="px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white font-semibold">Vet Sign In</a>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[#1B5E20] text-[18px]">shield</span>
+              Clinical Copilot (Case Dossier)
+            </h3>
+            <p class="text-xs text-slate-600">On every case dossier (<code>25.html</code>), AI automatically generates:</p>
+            <ul class="text-xs text-slate-700 list-disc pl-4 space-y-1">
+              <li>Top-3 species-aware differentials with Bayesian weights</li>
+              <li>Zoonotic PPE warnings (Anthrax, Rabies, Brucellosis)</li>
+              <li>Pregnancy/lactation drug safety flags</li>
+              <li>Targeted follow-up questions for the farmer</li>
+            </ul>
+            <a href="/stitch/23.html" class="inline-block mt-2 px-3 py-1.5 rounded-lg bg-[#1B5E20] text-white text-xs font-semibold">Open Vet Workbench →</a>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[#1B5E20] text-[18px]">hub</span>
+              Live Outbreak &amp; MVU AI
+            </h3>
+            <p class="text-xs text-slate-600">Runs <strong>DBSCAN spatial clustering</strong>, <strong>EWMA anomaly detection</strong>, <strong>R<sub>t</sub></strong> estimation, and <strong>2-opt route optimization</strong>.</p>
+            <button id="runForecastBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">Run Live Outbreak AI</button>
+            <div id="forecastOutput" class="hidden text-xs bg-white p-3 rounded-lg border border-slate-200 space-y-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Transparency & Training Accuracy -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-slate-900">Is the AI Model Trained Enough? (Honest Benchmarks)</h3>
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">convnext_tiny · 106 MB</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-xl font-extrabold text-[#1B5E20]">84.6%</div>
+          <div class="text-[11px] text-slate-600">Held-out Test (291/344)</div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-xl font-extrabold text-[#1B5E20]">95.4%</div>
+          <div class="text-[11px] text-slate-600">Swelling Recall (62/65)</div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-xl font-extrabold text-[#1B5E20]">97.1%</div>
+          <div class="text-[11px] text-slate-600">Wound Recall (34/35)</div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="text-xl font-extrabold text-amber-800">72.0%</div>
+          <div class="text-[11px] text-slate-600">Normal Skin Precision</div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        <strong>What this means:</strong> The ConvNeXt model is <strong>well-trained for visual pre-screening</strong> (it catches 95–97% of real swellings and wounds and 100% of blurry/unclear photos). However, it only classifies 4 visual cues—not specific diseases—and flags ~28% of normal skin as potential findings, so <strong>every case is reviewed and confirmed by a verified veterinarian</strong>.
+      </p>
+    </section>
+
+    <!-- 5 AI Engines Overview -->
+    <section class="grid sm:grid-cols-2 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h4 class="font-bold text-sm text-[#1B5E20] mb-1">1. ConvNeXt-Tiny Photo Pre-Screener</h4>
+        <p class="text-xs text-slate-600">Screens uploaded livestock photos for visible wounds, swellings, or poor image quality before vet triage.</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h4 class="font-bold text-sm text-[#1B5E20] mb-1">2. Multilingual Voice &amp; Symptom NLP</h4>
+        <p class="text-xs text-slate-600">Extracts clinical symptoms from English, Hindi, Odia, and Marathi text/voice into species-aware differentials.</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h4 class="font-bold text-sm text-[#1B5E20] mb-1">3. ICAR/DAHD-Grounded Herd Care AI</h4>
+        <p class="text-xs text-slate-600">Combines live Open-Meteo THI heat index with Gemini + verified Indian veterinary guidelines.</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h4 class="font-bold text-sm text-[#1B5E20] mb-1">4. Outbreak &amp; MVU Route Intelligence</h4>
+        <p class="text-xs text-slate-600">Uses DBSCAN clustering, EWMA alerts, and 2-opt routing to dispatch Mobile Veterinary Units.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('pashu_token') || sessionStorage.getItem('pashu_token') || '';
+    const userRaw = localStorage.getItem('pashu_user') || sessionStorage.getItem('pashu_user');
+    let user = null;
+    try { user = userRaw ? JSON.parse(userRaw) : null; } catch {}
+
+    const roleBadge = document.getElementById('roleBadge');
+    const backHomeLink = document.getElementById('backHomeLink');
+    if (user?.role === 'farmer') {
+      roleBadge.textContent = 'Farmer: ' + (user.name || 'Signed in');
+      backHomeLink.href = '/stitch/9.html';
+    } else if (user?.role === 'vet') {
+      roleBadge.textContent = 'Doctor: ' + (user.name || 'Signed in');
+      backHomeLink.href = '/stitch/23.html';
+    } else if (user?.role === 'admin') {
+      roleBadge.textContent = 'Admin: ' + (user.name || 'Signed in');
+      backHomeLink.href = '/stitch/29.html';
+    }
+
+    if (!token || user?.role !== 'farmer') document.getElementById('farmerAuthNotice').classList.remove('hidden');
+    if (!token || (user?.role !== 'vet' && user?.role !== 'admin')) document.getElementById('doctorAuthNotice').classList.remove('hidden');
+
+    fetch('/api/health').then(r => r.json()).then(h => {
+      document.getElementById('healthAiBadge').textContent = `Mode: ${h.mode || 'live'} · AI: ${h.aiProvider || 'local+gemini'}`;
+    }).catch(() => {});
+
+    const tabFarmerBtn = document.getElementById('tabFarmerBtn');
+    const tabDoctorBtn = document.getElementById('tabDoctorBtn');
+    const farmerPanel = document.getElementById('farmerPanel');
+    const doctorPanel = document.getElementById('doctorPanel');
+
+    function setTab(which) {
+      const isFarmer = which === 'farmer';
+      farmerPanel.classList.toggle('hidden', !isFarmer);
+      doctorPanel.classList.toggle('hidden', isFarmer);
+      tabFarmerBtn.className = isFarmer
+        ? 'flex-1 py-3.5 px-4 text-sm font-bold text-[#1B5E20] bg-white border-b-2 border-[#1B5E20] flex items-center justify-center gap-2'
+        : 'flex-1 py-3.5 px-4 text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+      tabDoctorBtn.className = !isFarmer
+        ? 'flex-1 py-3.5 px-4 text-sm font-bold text-[#1B5E20] bg-white border-b-2 border-[#1B5E20] flex items-center justify-center gap-2'
+        : 'flex-1 py-3.5 px-4 text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+    }
+    tabFarmerBtn.onclick = () => setTab('farmer');
+    tabDoctorBtn.onclick = () => setTab('doctor');
+    if (user?.role === 'vet' || user?.role === 'admin') setTab('doctor');
+
+    async function apiCall(path, opts = {}) {
+      const res = await fetch('/api' + path, {
+        method: opts.method || 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        },
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+      return data;
+    }
+
+    document.querySelectorAll('.quick-q').forEach(btn => {
+      btn.onclick = () => { document.getElementById('farmerChatInput').value = btn.textContent; };
+    });
+
+    document.getElementById('farmerChatSend').onclick = async () => {
+      const msg = document.getElementById('farmerChatInput').value.trim();
+      const out = document.getElementById('farmerChatOutput');
+      if (!msg) return;
+      out.classList.remove('hidden');
+      out.textContent = 'Thinking...';
+      try {
+        const data = await apiCall('/ai/climate-chat', { method: 'POST', body: { message: msg } });
+        const cites = (data.citations || []).map(c => `<span class="inline-block mr-1 px-2 py-0.5 rounded bg-emerald-100 text-[#1B5E20] text-[11px]">${c.source || c.title || 'ICAR/DAHD'}</span>`).join('');
+        out.innerHTML = `<p class="text-slate-800 whitespace-pre-wrap">${data.reply || data.answer || JSON.stringify(data)}</p>${cites ? '<div class="pt-1">' + cites + '</div>' : ''}`;
+      } catch (e) {
+        out.innerHTML = `<p class="text-red-700">${e.message}</p>`;
+      }
+    };
+
+    document.getElementById('triageRunBtn').onclick = async () => {
+      const out = document.getElementById('triageOutput');
+      out.classList.remove('hidden');
+      out.textContent = 'Analyzing...';
+      try {
+        const data = await apiCall('/ai/triage-preview', {
+          method: 'POST',
+          body: {
+            animalType: document.getElementById('triageSpecies').value,
+            symptoms: [],
+            otherSymptomText: document.getElementById('triageText').value.trim(),
+          },
+        });
+        const diffs = (data.differentials || []).slice(0, 3).map(d => `<li><strong>${d.disease}</strong> (${Math.round((d.probability || 0) * 100)}%)</li>`).join('');
+        out.innerHTML = `<div><strong>Risk:</strong> ${(data.riskLevel || 'unknown').toUpperCase()} (${data.riskScore ?? '—'}/100)</div>` +
+          (diffs ? `<ul class="list-disc pl-4 mt-1">${diffs}</ul>` : '');
+      } catch (e) {
+        out.innerHTML = `<p class="text-red-700">${e.message}</p>`;
+      }
+    };
+
+    document.getElementById('photoInput').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const out = document.getElementById('photoOutput');
+      out.classList.remove('hidden');
+      out.textContent = 'Running ConvNeXt visual pre-screener...';
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const data = await apiCall('/ai/analyze-image', {
+            method: 'POST',
+            body: { imageDataUrl: reader.result, shareForVision: true },
+          });
+          out.innerHTML = `<div><strong>Finding:</strong> ${data.finding || data.label || 'analyzed'}</div>` +
+            `<div><strong>Confidence:</strong> ${data.confidence != null ? Math.round(data.confidence * 100) + '%' : '—'}</div>` +
+            `<div class="text-slate-500 mt-1">${data.summary || data.note || 'Pre-screen only; vet confirms.'}</div>`;
+        } catch (err) {
+          out.innerHTML = `<p class="text-red-700">${err.message}</p>`;
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById('runForecastBtn').onclick = async () => {
+      const out = document.getElementById('forecastOutput');
+      out.classList.remove('hidden');
+      out.textContent = 'Running DBSCAN + EWMA outbreak model...';
+      try {
+        const data = await apiCall('/ai/forecast');
+        out.innerHTML = `<div><strong>Clusters:</strong> ${(data.clusters || data.hotspots || []).length}</div>` +
+          `<div><strong>Status:</strong> ${data.summary || data.alertLevel || 'Forecast complete'}</div>`;
+      } catch (e) {
+        out.innerHTML = `<p class="text-red-700">${e.message}</p>`;
+      }
+    };
+  </script>
+</body>
+</html>
