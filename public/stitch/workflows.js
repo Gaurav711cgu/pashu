@@ -219,7 +219,13 @@
       all('nav.fixed, footer.fixed').forEach(n => { if (n.id !== 'pm-bottom-nav') n.remove(); });
       document.getElementById('pm-bottom-nav')?.remove();
       const mainEl = $('main');
-      if (mainEl) mainEl.style.paddingBottom = '5.5rem';
+      if (mainEl) mainEl.style.paddingBottom = '9rem';
+      all('.sticky').forEach(el => {
+        if (el.className.includes('bottom-0')) {
+          el.style.bottom = '60px';
+          el.style.zIndex = '40';
+        }
+      });
       const items = page >= 29 ? [
         { p: 29, label: 'Home', svg: '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>' },
         { p: 30, label: 'Vets', svg: '<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>' },
@@ -240,15 +246,15 @@
       ];
       const nav = document.createElement('nav');
       nav.id = 'pm-bottom-nav';
-      nav.className = 'fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur border-t border-outline-variant/20 pb-safe';
+      nav.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(255,255,255,0.97);backdrop-filter:blur(8px);border-top:1px solid #cbd5e1;padding-bottom:env(safe-area-inset-bottom,0px);';
       const row = document.createElement('div');
-      row.className = 'max-w-xl mx-auto grid ' + (items.length === 4 ? 'grid-cols-4' : 'grid-cols-5') + ' h-16';
+      row.style.cssText = `max-width:36rem;margin:0 auto;display:grid;grid-template-columns:repeat(${items.length},minmax(0,1fr));height:60px;`;
       items.forEach(it => {
         const active = it.p === page || (it.p === 6 && page >= 6 && page <= 11);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'flex flex-col items-center justify-center gap-0.5 text-[11px] ' + (active ? 'text-primary font-bold' : 'text-on-surface-variant font-medium');
-        btn.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${it.svg}</svg><span>${it.label}</span>`;
+        btn.style.cssText = `display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;border:none;background:transparent;cursor:pointer;color:${active ? '#1b2559' : '#64748b'};font-weight:${active ? '700' : '500'};`;
+        btn.innerHTML = `<svg style="width:20px;height:20px;display:block;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${it.svg}</svg><span>${it.label}</span>`;
         btn.onclick = () => it.action ? it.action() : it.href ? (location.href = it.href) : route(it.p);
         row.append(btn);
       });
