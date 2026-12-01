@@ -35,7 +35,7 @@ async function stitchAdminApi(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-if ('serviceWorker' in navigator && window.isSecureContext && stitchScreen <= 22) {
+if ('serviceWorker' in navigator && window.isSecureContext && stitchScreen <= 28) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 

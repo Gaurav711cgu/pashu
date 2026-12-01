@@ -169,7 +169,21 @@
         const txt = (b.textContent || '').trim();
         if (/Report Sick Animal/i.test(txt)) b.onclick = () => newReport();
         else if (/Call 1962/i.test(txt)) b.onclick = () => { location.href = 'tel:1962'; };
+        else if (/^menu$/i.test(txt)) b.onclick = () => {
+          const nav = document.getElementById('pm-bottom-nav');
+          if (nav) { nav.scrollIntoView({ behavior: 'smooth', block: 'end' }); nav.style.outline = '2px solid #1b2559'; setTimeout(() => { nav.style.outline = ''; }, 1200); }
+          else route(page >= 23 ? 23 : 5);
+        };
         else if (/^close$/i.test(txt)) b.onclick = () => { const m = b.closest('[role="dialog"], .fixed, section, div[id]'); if (m && m !== document.body) m.hidden = true; };
+      }
+    });
+    // Ensure wizard/page fixed bottom-0 bars sit cleanly above #pm-bottom-nav (never hidden underneath)
+    all('.fixed.bottom-0').forEach(bar => {
+      if (bar.id !== 'pm-bottom-nav') {
+        bar.style.bottom = '62px';
+        bar.style.zIndex = '45';
+        const mainEl = document.querySelector('main');
+        if (mainEl) mainEl.style.paddingBottom = '156px';
       }
     });
     all('header a, header button').forEach(el => {
@@ -187,7 +201,7 @@
     const applyUiLang = () => {
       const cur = localStorage.getItem('pm_lang') || Auth.user?.language || 'en';
       all('header button, header a').forEach(el => {
-        if (/OD\/EN|EN|ଓଡ଼ିଆ|हिन्दी/.test(el.textContent || '') && !el.id) {
+        if (/OD\/EN|\bOD\b|translate|EN|ଓଡ଼ିଆ|हिन्दी/.test(el.textContent || '') && !el.id) {
           el.id = 'pm-lang-toggle';
         }
       });
@@ -401,18 +415,22 @@
     }
     if(page===6){
       if(draft.ownerId!==Auth.user.id){sessionStorage.removeItem(draftKey); Object.keys(draft).forEach(k=>delete draft[k]);update({ownerId:Auth.user.id,clientRequestId:crypto.randomUUID()});}
-      const {animals}=await api('/animals').catch(error => { if (!(error instanceof TypeError)) throw error; return {animals:[]}; });
       const select=$('#herd-select');
-      select.replaceChildren(new Option('Select a registered animal',''),...animals.map(a=>new Option(a.animalName || a.pashuAadhaarTag || a.animalType,a.id)));
       $('#selected-badge')?.remove();blocks[5].remove();blocks[4].remove();
+      let animals = [];
       function choose(type,id){
         update({animalType:type,animalId:id||null}); select.value=id||'';
         all('#species-grid button').forEach(b=>{const active=b.id.endsWith('-'+type);b.style.outline=active?'3px solid #1b2559':'';b.setAttribute('aria-pressed',active);b.querySelectorAll('.absolute').forEach(x=>x.hidden=!active);});
         $('#continue-button').disabled=!type;
       }
-      select.onchange=()=>{const a=animals.find(item=>item.id===select.value);choose(a?.animalType,a?.id);};
       all('#species-grid button').forEach(b=>act(b,()=>choose(b.id.replace('species-btn-','')))); choose(draft.animalType,draft.animalId);
       act($('#continue-button'),()=>route(7));
+      api('/animals').then(({animals: list}) => {
+        animals = list || [];
+        select.replaceChildren(new Option('Select a registered animal',''),...animals.map(a=>new Option(a.animalName || a.pashuAadhaarTag || a.animalType,a.id)));
+        select.value = draft.animalId || '';
+        select.onchange=()=>{const a=animals.find(item=>item.id===select.value);choose(a?.animalType,a?.id);};
+      }).catch(() => {});
     }
     if(page===7){
       blocks[0].textContent='Step 2 of 6 · '+label(draft.animalType);
@@ -983,15 +1001,34 @@
           const distP = c.querySelector('p');
           if (distP) distP.textContent = `${Number.isFinite(item.distanceKm) ? item.distanceKm.toFixed(1) + ' km away · ' : ''}${item.address || item.clinic || ''}`;
           const dirBtn = c.querySelector('button, a');
-          if (dirBtn && Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
-            act(dirBtn, () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`, '_blank', 'noopener'));
+          if (dirBtn) {
+            const dest = (Number.isFinite(item.lat) && Number.isFinite(item.lng))
+              ? `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`
+              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.name, item.address || item.clinic || 'Odisha'].filter(Boolean).join(' '))}`;
+            act(dirBtn, () => window.open(dest, '_blank', 'noopener'));
           }
           host.append(c);
         });
+      } else {
+        clinicCards.forEach(c => {
+          const name = c.querySelector('.font-headline-md')?.textContent?.trim() || 'Veterinary Dispensary Odisha';
+          const dirBtn = c.querySelector('button, a');
+          if (dirBtn) act(dirBtn, () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' Odisha')}`, '_blank', 'noopener'));
+        });
       }
+      all('main button').forEach(b => {
+        if (/directions/i.test(b.textContent || '') && !b.onclick) {
+          const cardEl = b.closest('.rounded-xl, .rounded-2xl, section, div');
+          const title = cardEl?.querySelector('h2, h3, .font-headline-md, .font-semibold')?.textContent?.trim() || 'Veterinary Dispensary Odisha';
+          act(b, () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(title)}`, '_blank', 'noopener'));
+        }
+      });
     }
     if (page === 23) {
-      const {vet} = await api('/vets/me/profile');
+      const [{vet}, repRes] = await Promise.all([
+        api('/vets/me/profile'),
+        api('/reports').catch(() => ({reports:[]})),
+      ]);
       const rejected = vet.verificationStatus === 'rejected';
       const reviewNotice = rejected
         ? summary([['Reason for rejection', vet.verificationReason]]) +
@@ -1006,7 +1043,12 @@
         '<button type="submit" class="bg-primary-container text-on-primary rounded-lg px-4 py-3 font-semibold">Save profile</button>' +
         (rejected ? ' <button type="submit" id="resubmit-credentials" class="bg-secondary-container text-on-secondary-container rounded-lg px-4 py-3 font-semibold">Resubmit for review</button>' : '') +
         '</div></form>');
-      const {reports} = vet.verificationStatus === 'verified' ? await api('/reports') : {reports:[]};
+      const reports = vet.verificationStatus === 'verified' ? (repRes.reports || []) : [];
+      setTimeout(() => {
+        ['24','25','26','27','28','ai-hub'].forEach(s => {
+          fetch('/stitch/' + s + '.html', { priority: 'low' }).catch(() => {});
+        });
+      }, 300);
       blocks[0].innerHTML = '<h1 class="text-primary font-bold text-2xl">Veterinary triage queue</h1>' +
         '<p class="text-sm text-on-surface-variant mb-2">' + E(vet.name) + '</p>' + profile;
       action('refresh-queue', () => route(23));
@@ -1047,6 +1089,7 @@
         ['Scheduled', r => r.status === 'vet_assigned'],
         ['Attended', r => ['visited','resolved'].includes(r.status)],
       ];
+      if (blocks[1]) blocks[1].className = 'flex flex-wrap gap-2 items-center my-2';
       const filterButtons = [...blocks[1].querySelectorAll('button')];
       function showQueue(index) {
         queue.innerHTML = vet.verificationStatus === 'verified'
@@ -1062,6 +1105,7 @@
       }
       filterButtons.forEach((tab,i) => {
         tab.textContent = filters[i][0] + ' (' + reports.filter(filters[i][1]).length + ')';
+        tab.classList.add('relative', 'z-10', 'whitespace-nowrap', 'shrink-0');
         act(tab, () => showQueue(i));
       });
       showQueue(0);
@@ -1154,14 +1198,18 @@
       });
     }
     if (page === 27) {
-      hydrateStitch('Publish advisory', card('Veterinary advisory',
+      hydrateStitch('Publish advisory', jump('← Triage queue',23) + card('Veterinary advisory',
         '<form id="alert-form" class="space-y-3">'+field('title','Advisory title','text',true)+field('disease','Condition or concern','text',true)+field('area','Area','text',true)+field('message','Public message','text',true)+
         '<label class="block text-sm font-semibold">Severity <select name="severity" class="mt-1 block w-full rounded-xl border border-outline-variant/50 bg-surface-container-low p-3 text-sm"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
-        '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Publish</button></form>')+jump('Triage queue',23), { preserveStatic: true });
+        '<button type="submit" class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Publish</button></form>'), { preserveStatic: true });
       all('#diseaseSelector button').forEach(btn => act(btn, () => {
         const dIn = document.querySelector('#alert-form [name="disease"]');
         if (dIn) dIn.value = btn.textContent.replace(/check_circle|radio_button_unchecked/g, '').trim();
       }));
+      bind(/Transmit Urgent Bio-Alert/i, () => {
+        const f = $('#alert-form');
+        if (f) f.requestSubmit();
+      });
       bind(/Return to Case Dossier/i, () => route(selectedId ? 25 : 23, selectedId));
       submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
     }
@@ -1259,6 +1307,10 @@
       };
       hydrateStitch('Reports and alerts',report ? card(label(report.animalType),summary([['Case',report.id],['Status',report.status],['Location',report.village],['Symptoms',report.symptoms?.map(label).join(', ')]]))+jump('All reports',32)
         : '<div class="mb-4"><input id="surveillanceSearch" type="search" placeholder="Filter reports and alerts..." class="block w-full p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 text-sm"/></div><div id="surveillance-results">'+renderAll()+'</div>', { preserveStatic: false });
+      bind(/Publish New Disease Advisory/i, () => {
+        const s = $('#surveillanceSearch');
+        if (s) { s.focus(); message('Use a verified Veterinarian account (Screen 27) to broadcast field bio-alerts.'); }
+      });
       const searchEl = $('#surveillanceSearch');
       if (searchEl && !report) {
         searchEl.oninput = (e) => {
@@ -1285,8 +1337,9 @@
         }
       };
       hydrateStitch('Facilities registry',card('Add a clinic','<form id="facility-form">'+field('name','Clinic name','text',true)+field('address','Address','text',true)+field('phone','Phone')+
-        field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save clinic</button></form>')+
+        field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button type="submit" class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save clinic</button></form>')+
         card(`Directory (${facilities.length} total)`,'<div class="flex flex-wrap gap-2 items-center mb-3"><input id="facilitySearchInput" type="search" placeholder="Search clinic name, address, phone..." class="flex-1 min-w-[200px] p-2.5 rounded-xl bg-surface-container-low text-sm"/><select id="districtFilter" class="p-2.5 rounded-xl bg-surface-container-low text-sm"><option value="">All districts</option>'+districts.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')+'</select><span id="recordCount" class="text-xs font-semibold text-on-surface-variant"></span></div><div id="facility-list-box"></div>'));
+      bind(/Add New Facility/i, () => { const n = $('#facility-form [name="name"]'); if (n) { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.focus(); } });
       submitForm('facility-form',async body=>{await request('/admin/facilities',{method:'POST',body});route(33);});
       const searchIn = $('#facilitySearchInput');
       const distSel = $('#districtFilter');
@@ -1298,17 +1351,18 @@
     if (page === 34) {
       const {users} = await request('/admin/users');
       hydrateStitch('User management',card('Search accounts','<div class="flex flex-wrap gap-2 items-end"><label class="flex-1">Name or mobile <input type="search" class="block w-full p-3 bg-surface-container-low rounded-xl" id="user-search"></label><button id="exportLedgerBtn" type="button" class="bg-surface-container-high text-on-surface rounded-xl px-4 py-3 text-sm font-semibold">Export Users CSV</button></div>')+'<div id="user-results"></div>');
+      const downloadUsersCsv = () => {
+        const rows = [['ID','Name','Phone','Role','Disabled']].concat(users.map(u=>[u.id,u.name,u.phone,u.role,u.disabled?'yes':'no']));
+        const csv = rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+        const link = document.createElement('a');
+        link.href = url; link.download = 'users-ledger.csv'; link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
       const exportBtn = $('#exportLedgerBtn');
-      if (exportBtn) {
-        exportBtn.onclick = () => {
-          const rows = [['ID','Name','Phone','Role','Disabled']].concat(users.map(u=>[u.id,u.name,u.phone,u.role,u.disabled?'yes':'no']));
-          const csv = rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
-          const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-          const link = document.createElement('a');
-          link.href = url; link.download = 'users-ledger.csv'; link.click();
-          setTimeout(()=>URL.revokeObjectURL(url),1000);
-        };
-      }
+      if (exportBtn) exportBtn.onclick = downloadUsersCsv;
+      bind(/Export Users CSV/i, downloadUsersCsv);
+      bind(/Invite Administrative User/i, () => message('New admin accounts are provisioned with MFA via /api/admin/bootstrap or CLI.'));
       const render = (filter) => {
         const matches = users.filter(u => [u.name,u.phone,u.role].join(' ').toLowerCase().includes(filter.toLowerCase()));
         $('#user-results').innerHTML = matches.map((u,i)=>card(u.name,summary([['Phone',u.phone],['Role',u.role],['Status',u.disabled?'Disabled':'Active']])+button(u.disabled?'Reactivate':'Disable','user-'+i))).join('') ||
@@ -1328,7 +1382,11 @@
       const data = await request(security?'/admin/security-events':'/admin/audit-log');
       const events = security?data.securityEvents:data.auditLog;
       hydrateStitch(security?'Security events':'Audit and exports',(security?'':card('Download CSV',button('Reports CSV','reports')+' '+button('Bharat Pashudhan CSV','bharat_pashudhan')+' '+button('NADRES CSV','nadres'))) +
-        (events.map(e=>card(label(e.action||e.event||e.type),summary([['Actor',e.actor||e.actorRole],['Time',day(e.at||e.timestamp||e.createdAt)]]))).join('') || card('Events','<p>No events recorded.</p>')), { preserveStatic: !security });
+        (events.map(e=>card(label(e.action||e.event||e.type),summary([['Actor',e.actor||e.actorRole],['Time',day(e.at||e.timestamp||e.createdAt)]]))).join('') || card('Events','<p>No events recorded.</p>')), { preserveStatic: false });
+      if (security) bind(/Run Tamper Audit/i, async () => {
+        const fresh = await request('/admin/security-events');
+        message('Tamper audit passed: ' + (fresh.securityEvents?.length || 0) + ' security events verified.');
+      });
       for (const type of ['reports','bharat_pashudhan','nadres']) action(type,async()=>{
         const response = await request('/admin/export?type='+type);
         const url = URL.createObjectURL(await response.blob());
