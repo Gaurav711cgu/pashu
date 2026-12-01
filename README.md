@@ -95,6 +95,48 @@ Keep real records on the local Docker volume until the hosted app has durable
 storage for both the database and protected uploads. A move to managed
 Postgres and private object storage requires a storage migration.
 
+### Deploy the app and vision model on one Mac
+
+Build the app, create the first administrator with MFA, and start the
+application with the existing durable Compose volume:
+
+```bash
+docker compose build
+docker compose run --rm app node create-admin.js "Pilot Admin" admin@example.com --mfa
+docker compose up -d
+```
+
+Open `http://localhost:8080/stitch` and `http://localhost:8080/admin`. For an
+eligible private, non-commercial pilot, connect the host and test devices to
+the same Tailscale network. Use `tailscale serve --bg 8080` on the host, then
+open the resulting HTTPS URL on the phone so it can grant camera and location
+permissions. Keep the host running and back up the Compose volume to a
+separate disk. [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve)
+
+For photo review, run Ollama on the same Mac with cloud features disabled,
+pull `gemma3:4b`, and set `OLLAMA_VISION_URL=http://host.docker.internal:11434`
+in the project's `.env`. Bring the application back up with
+`docker compose up -d` to apply the environment change. Keep the Ollama port
+private. The photo button remains off in live mode until
+`ENABLE_LIVE_PHOTO_REVIEW=true` is set after veterinary validation.
+For a validated replacement model, install it in Ollama and set
+`OLLAMA_VISION_MODEL` to its local tag. [Ollama local configuration](https://docs.ollama.com/faq)
+
+### Split hosting with Vercel and Hugging Face
+
+For a synthetic-data preview, deploy the existing Dockerfile to a Hugging Face
+Docker Space and set `sdk: docker` and `app_port: 8080` in its Space README
+metadata. The Space serves the app and API together. The Dockerfile runs the
+Node app, so photo inference needs a separately reachable Ollama service.
+Keep photo suggestions off on the public preview. [Hugging Face Docker Spaces](https://huggingface.co/docs/hub/en/spaces-sdks-docker)
+
+If using Vercel for the frontend, publish `public/` as a static deployment.
+Rewrite `/` and `/stitch` to `/stitch/01.html` and `/admin` to
+`/stitch/04.html`. Rewrite `/api/:path*` and `/uploads/:path*` to the same
+paths on the Space's HTTPS origin. Keep both external rewrites uncached.
+Deploying the frontend separately still leaves data persistence and model
+compute with the backend host. [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
+
 ## Run with an empty database
 
 ```bash

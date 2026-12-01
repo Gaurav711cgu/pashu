@@ -22,6 +22,8 @@
 
 - [x] Run the held-out photo evaluator against local Gemma with synthetic fixtures and verify that it rejects duplicate images and farms shared between splits.
 
+- [x] Verify that the Docker app can call Gemma on the Mac host using a synthetic test image and an isolated account.
+
 ## Release checks
 
 - [ ] Compare all 35 supplied Stitch references against the corresponding rendered screens at phone and desktop sizes. Review the independently built screen 30 at both sizes. Local browser access was unavailable for this pass.
