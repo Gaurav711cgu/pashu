@@ -2,14 +2,14 @@
 
 // Cache only the public Farmer app shell and static Google Fonts/Material Symbols.
 // API responses and uploads stay on the network.
-const shellCache = 'pashu-shell-v4';
+const shellCache = 'pashu-shell-v5';
 const fontCache = 'pashu-fonts-v1';
 const fontOrigins = new Set(['https://fonts.googleapis.com', 'https://fonts.gstatic.com']);
 const shellFiles = new Set([
   '/', '/stitch', '/stitch/',
   ...['01','05','06','07','08','09','10','11','13','14'].map(screen => '/stitch/' + screen + '.html'),
   ...['61705da8', '77a581d7', '83e856f2', '9a09b286', 'd8b42856'].map(hash => '/stitch/' + hash + '.css'),
-  '/stitch/compat.css', '/stitch/common.js', '/stitch/entry.js', '/stitch/workflows.js', '/stitch/photo.js',
+  '/stitch/compat.css', '/stitch/fonts/material-symbols-outlined.woff2', '/stitch/common.js', '/stitch/entry.js', '/stitch/workflows.js', '/stitch/photo.js',
   ...['fe478fdc7948770c', '41659b479c59e941', 'bc549f18a142d206', 'fd12ce8cb4267007',
     'b23868444a9189d3', 'dcd204689f740bc9', '6fa3ac008c7babba', 'da6382f1a60981f3']
     .map(image => '/stitch/images/' + image + '.jpg'),
