@@ -405,7 +405,7 @@ async function fetchNearbyVetClinics(lat, lng, radiusKm = 25) {
   if (cached && Date.now() - cached.ts < OVERPASS_TTL) return cached.data;
 
   const radiusMeters = Math.max(500, Math.round(rKm * 1000));
-  const query = `[out:json][timeout:10];nwr["amenity"="veterinary"](around:${radiusMeters},${nLat.toFixed(4)},${nLng.toFixed(4)});out center;`;
+  const query = `[out:json][timeout:3];nwr["amenity"="veterinary"](around:${radiusMeters},${nLat.toFixed(4)},${nLng.toFixed(4)});out center;`;
 
   const text = await httpPost(
     'https://overpass-api.de/api/interpreter',
@@ -414,7 +414,7 @@ async function fetchNearbyVetClinics(lat, lng, radiusKm = 25) {
       'User-Agent': process.env.GEO_USER_AGENT || 'PashuMitra/1.0',
     },
     `data=${encodeURIComponent(query)}`,
-    8000
+    2500
   );
   const json = parseJsonSafe(text, 'Overpass');
   if (!Array.isArray(json?.elements)) throw new Error('Invalid facilities response');

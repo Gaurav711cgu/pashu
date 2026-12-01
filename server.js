@@ -1031,6 +1031,8 @@ function createApp(options = {}) {
   // -------------------------------------------------------------------------
   // Static & Upload Serving with Range (206) and Strict 404
   // -------------------------------------------------------------------------
+  const staticMemCache = new Map();
+
   function serveFileWithRange(req, res, filePath, { isUpload = false } = {}) {
     fs.stat(filePath, (err, stat) => {
       if (err || !stat.isFile()) {
@@ -1112,6 +1114,25 @@ function createApp(options = {}) {
         ['.html', '.js', '.css', '.svg', '.json'].includes(ext) &&
         String(req.headers['accept-encoding'] || '').includes('gzip');
       if (compressible) {
+        const cacheKey = `${filePath}:${stat.mtimeMs}`;
+        let gz = staticMemCache.get(cacheKey);
+        if (!gz && stat.size <= 512 * 1024) {
+          try {
+            gz = zlib.gzipSync(fs.readFileSync(filePath));
+            if (staticMemCache.size > 250) staticMemCache.clear();
+            staticMemCache.set(cacheKey, gz);
+          } catch { gz = null; }
+        }
+        if (gz) {
+          res.writeHead(200, baseHeaders(req, {
+            ...extra,
+            'Content-Encoding': 'gzip',
+            'Content-Length': gz.length,
+            Vary: 'Accept-Encoding',
+          }));
+          res.end(gz);
+          return;
+        }
         res.writeHead(200, baseHeaders(req, {
           ...extra,
           'Content-Encoding': 'gzip',
