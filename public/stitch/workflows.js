@@ -228,12 +228,11 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-primary text-xs font-semibold';
-      b.innerHTML = `<span class="material-symbols-outlined text-[18px]">volume_up</span><span>${labelText}</span>`;
+      b.innerHTML = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg><span>' + labelText + '</span>';
       b.onclick = () => speakText(typeof getText === 'function' ? getText() : getText);
       return b;
     };
     if(page===5){
-      const {reports}=await api('/reports').catch(error => { if (!(error instanceof TypeError)) throw error; return {reports:[]}; });
       blocks[0].innerHTML = '<h1 class="text-primary font-bold text-xl">Namaskar, ' + E(Auth.user.name) + '</h1>' +
         button('Notifications','notifications');
       action('notifications', async () => {
@@ -245,24 +244,29 @@
       blocks[1].innerHTML =
         '<div class="grid grid-cols-2 gap-3">' +
           '<button id="fh-report" type="button" class="p-4 rounded-2xl bg-primary text-on-primary flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
-            '<span class="material-symbols-outlined text-[34px]">medical_services</span><span class="text-sm font-bold">Sick Animal</span></button>' +
+            '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>' +
+            '<span class="text-sm font-bold">Sick Animal</span></button>' +
           '<button id="fh-doctor" type="button" class="p-4 rounded-2xl bg-surface-container-high text-primary flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
-            '<span class="material-symbols-outlined text-[34px]">local_hospital</span><span class="text-sm font-bold">Find Doctor</span></button>' +
+            '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm1 10h-2v-2H9V8h2V6h2v2h2v2h-2v2z"/></svg>' +
+            '<span class="text-sm font-bold">Find Doctor</span></button>' +
           '<button id="fh-cases" type="button" class="p-4 rounded-2xl bg-surface-container-high text-primary flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
-            '<span class="material-symbols-outlined text-[34px]">assignment</span><span class="text-sm font-bold">My Cases</span></button>' +
+            '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>' +
+            '<span class="text-sm font-bold">My Cases</span></button>' +
           '<button id="fh-help" type="button" class="p-4 rounded-2xl bg-error-container text-on-error-container flex flex-col items-center justify-center gap-2 min-h-[112px] shadow-sm">' +
-            '<span class="material-symbols-outlined text-[34px]">call</span><span class="text-sm font-bold">1962 Help</span></button>' +
+            '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>' +
+            '<span class="text-sm font-bold">1962 Help</span></button>' +
         '</div>';
       $('#fh-report').onclick = () => newReport();
       $('#fh-doctor').onclick = () => route(18);
       $('#fh-cases').onclick = () => route(14);
       $('#fh-help').onclick = () => route(22);
       blocks[2].remove();
+      bind(/Weather & Herd Care|View Tips/,()=>route(19));bind(/Disease Alerts/,()=>route(20));bind(/Medicine Info/,()=>route(21));
+      blocks[5].remove(); act(blocks[6],()=>route(22));
+      const {reports}=await api('/reports').catch(error => { if (!(error instanceof TypeError)) throw error; return {reports:[]}; });
       const latest = reports[0];
       blocks[3].innerHTML=card('Latest case',latest?summary([['Animal',label(latest.animalType)],['Status',label(latest.status)]])+jump('View case',15,latest.id):'<p>No active cases.</p>');
       if (latest) blocks[3].append(listenBtn(() => `${label(latest.animalType)}. Status: ${label(latest.status)}.`));
-      bind(/Weather & Herd Care|View Tips/,()=>route(19));bind(/Disease Alerts/,()=>route(20));bind(/Medicine Info/,()=>route(21));
-      blocks[5].remove(); act(blocks[6],()=>route(22));
     }
     if(page===6){
       if(draft.ownerId!==Auth.user.id){sessionStorage.removeItem(draftKey); Object.keys(draft).forEach(k=>delete draft[k]);update({ownerId:Auth.user.id,clientRequestId:crypto.randomUUID()});}
