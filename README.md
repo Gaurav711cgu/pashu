@@ -148,9 +148,11 @@ Copy `.env.example` to `.env` (**never commit `.env` or paste real keys into Git
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | *(leave blank if using Gemini)* | No | Alternative LLM providers |
 | `PHOTO_REVIEW_PROVIDER` | `ollama` (`ollama` \| `convnext`) | No | Selects local Ollama vision or ConvNeXt-Tiny classifier |
 | `PHOTO_CLASSIFIER_URL` | `http://127.0.0.1:8081` | No | URL for `scripts/photo-classifier-server.py` |
+| `CONFIDENCE_THRESHOLD` | `0.65` | No | Minimum ConvNeXt probability; below this returns `unclear` instead of guessing |
 | `OLLAMA_VISION_URL` / `OLLAMA_VISION_MODEL` | `http://127.0.0.1:11434` / `gemma3:4b` | No | Local Ollama vision server |
 | `ENABLE_LIVE_PHOTO_REVIEW` | `false` | No | Keep `false` until veterinary validation |
 | `SMS_PROVIDER` | *(blank)* (`fast2sms` \| `twilio` \| `msg91`) | No | Optional paid SMS OTP; leave blank to use Password + TOTP |
+| `EMAIL_SMTP_HOST` / `EMAIL_USER` / `EMAIL_PASS` | *(blank)* (port `465` TLS) | No | Optional free Email OTP (e.g., Gmail App Password) or `RESEND_API_KEY` + `EMAIL_FROM` |
 | `OPEN_METEO_ENABLED` / `OVERPASS_ENABLED` | `true` / `true` | No | Toggle live Open-Meteo & Overpass APIs |
 | `TRUST_PROXY` | `false` | No | Set `true` only behind a trusted reverse proxy |
 

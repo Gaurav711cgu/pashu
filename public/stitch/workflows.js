@@ -272,7 +272,7 @@
         try { vetOrigin = (await api('/vets/me/profile')).vet || {}; } catch {}
       }
       const gmapsLink = mapsDirLink(r.lat, r.lng, vetOrigin.lat, vetOrigin.lng, 'Navigate in Google Maps');
-      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+gmapsLink+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
+      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Confirmed diagnosis',r.confirmedDiagnosis],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+gmapsLink+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
       action('view-photo', async () => {
         const response = await fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}});
         if (!response.ok) throw new Error('Could not load the case photo.');
@@ -499,6 +499,31 @@
       submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
     }
     if (page >= 29 && page <= 36) {
+      const adminNameEl = document.querySelector('aside .font-title-md.truncate');
+      if (adminNameEl && Auth.user?.name) adminNameEl.textContent = Auth.user.name;
+      const quickExportBtn = Array.from(document.querySelectorAll('header button')).find((b) => /Quick Export/i.test(b.textContent));
+      if (quickExportBtn) {
+        act(quickExportBtn, async () => {
+          const response = await request('/admin/export?type=reports');
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'pashu-mitra-reports.csv';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      }
+      const notifBtn = Array.from(document.querySelectorAll('header button')).find((b) => /notifications/i.test(b.textContent));
+      if (notifBtn) act(notifBtn, () => route(32));
+      const headerSearch = document.querySelector('header input[type="text"]');
+      if (headerSearch) {
+        headerSearch.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            route(34);
+          }
+        });
+      }
       request('/admin/stats').then((stats) => {
         const badge = document.querySelector('aside a[data-path="vet-verifications"] span:last-child');
         if (badge && /Pending/i.test(badge.textContent)) badge.textContent = `${stats.pendingVets ?? 0} Pending`;

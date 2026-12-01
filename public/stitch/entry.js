@@ -137,12 +137,34 @@ if (stitchScreen === 1) {
     }
   });
   if (Auth.token) api('/me').then(({ user }) => go(user.role === 'vet' ? 23 : 5)).catch(() => {});
+  const emailOtpBtn = document.createElement('button');
+  emailOtpBtn.type = 'button';
+  emailOtpBtn.className = 'w-full mt-2 py-2.5 px-4 rounded-xl border border-outline-variant text-primary font-semibold text-sm hidden';
+  emailOtpBtn.textContent = 'Sign in with Email OTP';
+  const emailOtpInput = document.createElement('input');
+  emailOtpInput.type = 'email';
+  emailOtpInput.id = 'entry-email-otp';
+  emailOtpInput.placeholder = 'Email address for OTP';
+  emailOtpInput.className = 'w-full mt-2 px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm hidden';
+  otp.parentElement?.append(emailOtpInput, emailOtpBtn);
   api('/health').then((health) => {
     if (!health.demoOtpAvailable && !health.smsConfigured) reveal(otp, false);
+    if (health.demoOtpAvailable || health.emailOtpConfigured) {
+      emailOtpBtn.classList.remove('hidden');
+      emailOtpInput.classList.remove('hidden');
+    }
   }).catch(() => {});
   otp.onclick = run(otp, async () => {
     const phone = normalizePhoneInput(mobile.value);
     const data = await post('/auth/request-otp', { phone, intent: 'sign_in' });
+    sessionStorage.setItem(otpKey, JSON.stringify({ phone, code: data.demoOtp, sentAt: Date.now() }));
+    go(3);
+  });
+  emailOtpBtn.onclick = run(emailOtpBtn, async () => {
+    const phone = normalizePhoneInput(mobile.value);
+    const email = emailOtpInput.value.trim();
+    if (!email) throw new Error('Enter your email address for Email OTP.');
+    const data = await post('/auth/request-otp', { phone, email, channel: 'email', intent: 'sign_in' });
     sessionStorage.setItem(otpKey, JSON.stringify({ phone, code: data.demoOtp, sentAt: Date.now() }));
     go(3);
   });
