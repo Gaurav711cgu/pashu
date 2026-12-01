@@ -120,7 +120,7 @@
   const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['AI Provisional', r.diseasePrediction], ['Location',[r.village,r.district].filter(Boolean).join(', ')], ['Urgency',label(r.riskLevel)], ['Reported',day(r.reportedAt)]])+'<div class="pt-1">'+jump('View case',dest,r.id)+'</div>')).join('') || card('Cases','<p class="text-sm text-on-surface-variant">No cases found.</p>');
   const bind = (regex,fn,scope='button,a') => all(scope).filter(x=>regex.test(x.textContent.trim())).forEach(x=>act(x,fn));
   async function logout() {
-    await request('/auth/logout',{method:'POST'});
+    await request('/auth/logout',{method:'POST'}).catch(() => {});
     for(const key of page>=29?['pm_admin_user','pm_admin_token']:['pm_user','pm_token']) localStorage.removeItem(key);
     sessionStorage.removeItem(draftKey);route(page>=29?4:1);
   }

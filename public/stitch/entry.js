@@ -136,7 +136,7 @@ if (stitchScreen === 1) {
       throw error;
     }
   });
-  if (Auth.token) api('/me').then(({ user }) => go(user.role === 'vet' ? 23 : 5)).catch(() => {});
+  if (Auth.token && !new URLSearchParams(location.search).has('switch')) api('/me').then(({ user }) => go(user.role === 'vet' ? 23 : 5)).catch(() => {});
   const emailOtpBtn = document.createElement('button');
   emailOtpBtn.type = 'button';
   emailOtpBtn.className = 'w-full mt-2 py-2.5 px-4 rounded-xl border border-outline-variant text-primary font-semibold text-sm hidden';
