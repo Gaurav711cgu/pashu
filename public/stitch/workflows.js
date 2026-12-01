@@ -216,12 +216,14 @@
   }
   try {
     const renderRoleNav = () => {
-      all('nav.fixed, footer.fixed').forEach(n => { if (n.id !== 'pm-bottom-nav') n.remove(); });
+      all('nav.fixed, footer.fixed').forEach(n => {
+        if (n.id !== 'pm-bottom-nav' && !/Continue|Submit|Review|Skip/i.test(n.textContent || '')) n.remove();
+      });
       document.getElementById('pm-bottom-nav')?.remove();
       const mainEl = $('main');
       if (mainEl) mainEl.style.paddingBottom = '9rem';
       all('[class*="bottom-0"]').forEach(el => {
-        if (el.id !== 'pm-bottom-nav' && el.tagName !== 'NAV') {
+        if (el.id !== 'pm-bottom-nav' && (el.tagName !== 'NAV' || /Continue|Submit|Review|Skip/i.test(el.textContent || ''))) {
           el.style.bottom = '62px';
           el.style.zIndex = '45';
         }
@@ -338,6 +340,11 @@
       }
       blocks[5].remove();
       if (blocks[6]) blocks[6].remove();
+      setTimeout(() => {
+        ['06','07','08','09','10','11','14','16','18','19','20','22'].forEach(s => {
+          fetch('/stitch/' + s + '.html', { priority: 'low' }).catch(() => {});
+        });
+      }, 300);
       const {reports}=await api('/reports').catch(error => { if (!(error instanceof TypeError)) throw error; return {reports:[]}; });
       const latest = reports[0];
       blocks[3].innerHTML=card('Latest case',latest?summary([['Animal',label(latest.animalType)],['Status',label(latest.status)]])+jump('View case',15,latest.id):'<p>No active cases.</p>');
