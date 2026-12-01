@@ -17,6 +17,9 @@
 - [x] Archive a stopped Compose volume and restore into a separate project. The test account, session, report, and protected photo survived.
 - [x] Keep live photo suggestions off by default while normal photo attachments remain available.
 
+- [x] Compare all 35 supplied HTML exports against the app templates and document runtime layout differences in [STITCH-REVIEW.md](./STITCH-REVIEW.md).
+- [x] Run the updated Gemma prompt through the app. It returned no clear finding on one Stitch sample and a possible wound on the other. These sample checks do not establish clinical accuracy.
+
 ## Release checks
 
 - [ ] Compare all 35 supplied Stitch references against the corresponding rendered screens at phone and desktop sizes. Review the independently built screen 30 at both sizes. Local browser access was unavailable for this pass.

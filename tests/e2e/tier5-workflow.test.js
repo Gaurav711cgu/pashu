@@ -188,8 +188,11 @@ it('Saved farm and verified clinic pins give zero distance at the same location 
 it('serves all 36 Stitch screens and their local script and stylesheet references', async (t) => {
   const server = await startIsolatedServer();
   t.after(() => server.stop());
-  const entry = await httpRaw(server.baseUrl, '/stitch');
-  assert.equal(entry.status, 200);
+  for (const [url, page] of [['/', '01'], ['/stitch', '01'], ['/index.html', '01'], ['/admin', '04'], ['/admin.html', '04']]) {
+    const entry = await httpRaw(server.baseUrl, url);
+    assert.equal(entry.status, 200, url);
+    assert.match(entry.text, new RegExp('data-screen="' + page + '"'));
+  }
   const assets = new Set();
   for (let number = 1; number <= 36; number++) {
     const id = String(number).padStart(2, '0');

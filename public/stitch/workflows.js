@@ -68,7 +68,7 @@
     };
   };
   const day = v => v ? new Date(v).toLocaleString() : '';
-  const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Risk',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',dest,r.id))).join('') || card('Cases','<p>No cases found.</p>');
+  const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptom-based priority',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',dest,r.id))).join('') || card('Cases','<p>No cases found.</p>');
   const bind = (regex,fn,scope='button,a') => all(scope).filter(x=>regex.test(x.textContent.trim())).forEach(x=>act(x,fn));
   async function logout() {
     await request('/auth/logout',{method:'POST'});
@@ -205,14 +205,36 @@
       blocks[2].innerHTML=[['Animal',draft.animalType,6],['Symptoms',(draft.symptoms||[]).map(label).join(', '),7],['Duration',label(draft.duration),8],['Photo',draft.photoData?'Attached':'None',9],['Location',[draft.village,draft.district,draft.state].filter(Boolean).join(', ')||'Unspecified',10]].map(([k,v,n])=>card(k,E(v||'')+' '+jump('Edit',n))).join('');
       act($('#btn-submit-main'),reportSubmit);
     }
-    if([12,15,25].includes(page)){
+    if (page === 12) {
+      if (!selectedId) return route(14);
+      const {report} = await api('/reports/' + encodeURIComponent(selectedId));
+      $('#receipt-reference').textContent = report.id;
+      $('#receipt-date').textContent = day(report.reportedAt);
+      $('#receipt-animal').textContent = label(report.animalType);
+      $('#receipt-location').textContent = [report.village, report.district].filter(Boolean).join(', ');
+      $('#receipt-status').textContent = label(report.status);
+      $('#receipt-risk').textContent = report.riskLevel ? label(report.riskLevel) + ' urgency' : 'Priority unavailable';
+      const guidance = document.createElement('ul');
+      for (const text of report.precautions || []) {
+        const step = document.createElement('li');
+        step.textContent = text;
+        guidance.append(step);
+      }
+      $('#receipt-guidance').append(guidance);
+      act($('[aria-label="Dismiss and go home"]'), () => route(5));
+      bind(/Find a veterinarian/, () => route(18));
+      bind(/View Case Timeline/, () => route(15, report.id));
+      const home = $('a[href="#farmer-home"]');
+      home.href = stitchURL(5);
+    }
+    if([15,25].includes(page)){
       if(!selectedId){route(page>=23?23:14);return;}
       const {report:r}=await api('/reports/'+encodeURIComponent(selectedId));
       const uploaded = safePhotoSrc(r.photoUrl);
       const hasPhoto = uploaded.startsWith('/uploads/');
       const photoPanel = hasPhoto ? card('Case photo',button('Show attached photo','view-photo')+'<div id="case-photo"></div>') : '';
-      const title=page===12?'Report submitted':page===28?'Case record':'Case dossier';
-      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Risk',r.riskLevel],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
+      const title = 'Case dossier';
+      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
       action('view-photo', async () => {
         const response = await fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}});
         if (!response.ok) throw new Error('Could not load the case photo.');

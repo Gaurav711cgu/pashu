@@ -26,7 +26,8 @@ function mountPhotoReview(panel, photoData) {
     try {
       const result = await api('/ai/analyze-image', { method: 'POST', body: { photoData, shareForVision: true } });
       const review = result.visualReview;
-      feedback.textContent = [review.observation, review.care, review.message].filter(Boolean).join(' ');
+      const source = review.status === 'reviewed' ? 'Photo model (' + review.model + ')' : '';
+      feedback.textContent = [source, review.observation, review.care, review.message].filter(Boolean).join(' · ');
     } catch (error) {
       feedback.textContent = error.message || 'Photo review unavailable. You can still contact your veterinarian.';
     } finally {

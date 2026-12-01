@@ -222,9 +222,9 @@ all end-to-end fixtures use separate storage from regular live data.
 ## Stitch app and local photo review
 
 Open [the Stitch app](http://localhost:8080/stitch) or its
-[administrator sign-in](http://localhost:8080/stitch/04.html). The same backend
-also serves the existing interface at `/` and `/admin`. Review
-[CHECKLIST.md](./CHECKLIST.md) for the verification status.
+[administrator sign-in](http://localhost:8080/stitch/04.html). The root and admin URLs also open the Stitch interface. See
+[STITCH-REVIEW.md](./STITCH-REVIEW.md) for the page comparison and
+[CHECKLIST.md](./CHECKLIST.md) for verification status.
 
 Photo review is optional and uses a locally hosted Ollama vision model. Install
 Ollama, then pull the multimodal Gemma 3 model and point the app at the running

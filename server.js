@@ -569,6 +569,7 @@ function createApp(options = {}) {
     ? Math.min(sessionTtlMs, SESSION_TTL_USER_MS)
     : SESSION_TTL_USER_MS;
   const publicDir = path.resolve(options.publicDir ?? path.join(__dirname, 'public'));
+  const hasStitchPages = !options.publicDir || fs.existsSync(path.join(publicDir, 'stitch', '01.html'));
   const allowedOrigins =
     options.allowedOrigins ??
     String(process.env.ALLOWED_ORIGINS || '')
@@ -933,9 +934,14 @@ function createApp(options = {}) {
       return;
     }
 
-    const rel = ['/stitch', '/stitch/'].includes(decoded)
-      ? 'stitch/01.html'
-      : decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
+    let rel = decoded.replace(/^\/+/, '');
+    if (rel === 'stitch' || rel === 'stitch/') {
+      rel = 'stitch/01.html';
+    } else if (rel === '' || rel === 'index.html') {
+      rel = hasStitchPages ? 'stitch/01.html' : 'index.html';
+    } else if (['admin', 'admin/', 'admin.html', 'admin/login'].includes(rel)) {
+      rel = hasStitchPages ? 'stitch/04.html' : 'admin.html';
+    }
     const filePath = path.resolve(publicDir, rel);
     if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
       sendText(req, res, 403, 'Forbidden');
@@ -2476,12 +2482,6 @@ function createApp(options = {}) {
 
     if (pathname.startsWith('/uploads/')) {
       serveUpload(req, res, pathname);
-      return;
-    }
-
-    if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin/login') {
-      const adminPath = path.join(publicDir, 'admin.html');
-      serveFileWithRange(req, res, adminPath);
       return;
     }
 
