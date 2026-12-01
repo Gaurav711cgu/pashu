@@ -291,7 +291,26 @@ docker compose up -d
 ```bash
 npm test          # Unit tests (tests/unit/*.test.js)
 npm run test:e2e  # Tier 1–5 end-to-end suites (tests/e2e/tier*.test.js)
-npm run verify    # Full unit + E2E verification (143 tests)
+npm run verify    # Full unit + E2E verification (145 tests)
 ```
 
 *(On Windows PowerShell/CMD, run `node --test tests/unit/*.test.js tests/e2e/tier*.test.js` directly.)* Every test spawns an isolated temporary server and storage directory so live and demo databases remain untouched.
+
+---
+
+## What to Check (Pre-Demo & Production Checklist)
+
+Before running a live judge demo or deploying to production, verify the following items:
+
+1. **Automated Suite & Server Health:**
+   - Run `npm run verify` and confirm **145/145** tests pass.
+   - Hit `GET /api/health` and confirm `ok: true`, `appMode`, `photoReviewAvailable`, and `emailOtpConfigured` / `smsConfigured` match your `.env`.
+2. **External Credentials (`.env`):**
+   - **Gemini AI (`GEMINI_API_KEY`):** Without a key, `POST /api/ai/climate-chat` falls back to local weather/THI rules + ICAR/DAHD citations. Add your own key in `.env` to test live LLM replies.
+   - **Email / SMS OTP (`EMAIL_SMTP_HOST` or `SMS_PROVIDER`):** In `APP_MODE=live`, OTP requests fail closed (`503`) unless SMTP (`EMAIL_SMTP_HOST`, `EMAIL_USER`, `EMAIL_PASS`) or an SMS provider is configured.
+3. **ConvNeXt Photo Server (Optional):**
+   - If using `PHOTO_REVIEW_PROVIDER=convnext`, verify `models/pashu_convnext_tiny.pt` exists and `python3 scripts/photo-classifier-server.py` responds on `http://127.0.0.1:8081/health`. Predictions below `CONFIDENCE_THRESHOLD` (`0.65`) safely return `unclear`.
+4. **Physical Mobile Device Over HTTPS:**
+   - Automated E2E tests run in headless Chromium on desktop/mobile viewports; **camera capture, OS-level GPS permission denial, and real offline-to-online Service Worker Outbox sync** should be verified on a real Android/iOS phone behind HTTPS (required by browsers for `navigator.geolocation` and Service Workers outside `localhost`).
+5. **Database Scaling (Beyond Hackathon / Single-Node):**
+   - Single-process deployments use atomic JSON persistence (`data/db.json` via `lib/store.js`). For multi-instance horizontal scaling or high concurrent writes, provision PostgreSQL using the schema blueprint in `db/schema.sql`.
