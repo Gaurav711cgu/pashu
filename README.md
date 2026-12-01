@@ -248,3 +248,39 @@ For clinic search, save the veterinarian's clinic pin and the farmer's farm
 pin, or use current GPS. The directory sorts by straight-line distance.
 Verified records with missing coordinates display “Distance unavailable.”
 Distance calculation requires no geocoding key.
+
+## Evaluate photo models before training or release
+
+Keep consented, de-identified, veterinarian-labeled photos with their manifest
+under the ignored `data/` directory. Group photos with a pseudonymous farm ID
+and keep each farm entirely within the training or held-out test split.
+The manifest is a JSON array of records in this format:
+
+```json
+[
+  {
+    "image": "images/001.jpg",
+    "farmGroup": "farm-a",
+    "split": "test",
+    "consented": true,
+    "expected": "no_clear_finding"
+  }
+]
+```
+
+Use one visible observation per image. Supported codes are `unclear`,
+`no_animal`, `visible_swelling`, `visible_wound`, `possible_bleeding`, and
+`no_clear_finding`. Start a local-only Ollama server on port 11434. Run the
+same held-out manifest for the baseline model and each locally installed
+candidate. The evaluator reports aggregate accuracy and errors by label,
+including unavailable responses. No images, file names, or farm IDs are
+included in the report.
+
+```bash
+node scripts/evaluate-photo-model.js data/photo-study/labels.json gemma3:4b
+node scripts/evaluate-photo-model.js data/photo-study/labels.json your-local-candidate
+```
+
+Compare missed bleeding and wounds, false findings on healthy photos, and
+unavailable responses before approving a candidate. Review ambiguous cases with
+a veterinarian. Use only the training split when fitting or tuning a model.

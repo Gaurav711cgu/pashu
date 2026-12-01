@@ -9,7 +9,7 @@
 - [x] Open the admin queue, submit a verification decision, add a clinic, and download a reports CSV.
 - [x] Verify nearby-vet sorting. Matching farm and clinic pins return 0 km. A missing pin returns an unavailable distance. A partial pair is rejected.
 - [x] Verify that the photo-review adapter accepts validated images and fixed observation codes. Unexpected provider output and provider failures return a safe fallback.
-- [x] Run the automated suite. 129 tests passed.
+- [x] Run the automated suite. 130 tests passed.
 - [x] Build and run the Docker image. Verify that its health endpoint and Stitch verification page respond.
 - [x] Run Gemma 3 through the app with an animal-only sample. The response stayed within the fixed, medicine-free text. The model flagged possible swelling on the sample, so this confirms integration only.
 
@@ -19,6 +19,8 @@
 
 - [x] Compare all 35 supplied HTML exports against the app templates and document runtime layout differences in [STITCH-REVIEW.md](./STITCH-REVIEW.md).
 - [x] Run the updated Gemma prompt through the app. It returned no clear finding on one Stitch sample and a possible wound on the other. These sample checks do not establish clinical accuracy.
+
+- [x] Run the held-out photo evaluator against local Gemma with synthetic fixtures and verify that it rejects duplicate images and farms shared between splits.
 
 ## Release checks
 

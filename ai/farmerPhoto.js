@@ -43,10 +43,10 @@ async function reviewPhoto(photo, {
     const result = output?.observation;
     if (typeof result !== 'string' || Object.keys(output).length !== 1 || !Object.hasOwn(observations, result)) return unavailable;
     const [observation, care] = observations[result];
-    return { status: 'reviewed', model, observation, care, message: 'A photo can miss serious illness. If the animal struggles to breathe, cannot stand, or bleeds heavily, seek emergency veterinary help now. A veterinarian must decide on medicines.' };
+    return { status: 'reviewed', model, observationCode: result, observation, care, message: 'A photo can miss serious illness. If the animal struggles to breathe, cannot stand, or bleeds heavily, seek emergency veterinary help now. A veterinarian must decide on medicines.' };
   } catch {
     return unavailable;
   }
 }
 
-module.exports = { reviewPhoto };
+module.exports = { reviewPhoto, observationCodes: Object.freeze(Object.keys(observations)) };
