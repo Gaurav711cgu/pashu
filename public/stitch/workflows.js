@@ -215,9 +215,19 @@
     route(14);
   }
   try {
-    if (page >= 6 && page <= 11) {
-      all('main p.text-on-surface-variant, main .font-label-code-sm').forEach(el => {
+    if (page >= 5 && page <= 22) {
+      all('header span.uppercase, main .font-label-code, main .font-label-code-sm').forEach(el => {
         if (!el.closest('button') && !el.closest('label') && !el.id) el.hidden = true;
+      });
+    }
+    if (page >= 6 && page <= 11) {
+      all('main p.text-on-surface-variant, main .bg-surface-container-low').forEach(el => {
+        if (!el.closest('button') && !el.closest('label') && !el.id && !el.querySelector('input,select,textarea,button')) el.hidden = true;
+      });
+    }
+    if (page >= 13 && page <= 22) {
+      all('main > div > p.text-on-surface-variant, main section > p.text-on-surface-variant').forEach(el => {
+        if (!el.id) el.hidden = true;
       });
     }
     const speakText = (text) => {
@@ -266,8 +276,21 @@
       $('#fh-cases').onclick = () => route(14);
       $('#fh-help').onclick = () => route(22);
       blocks[2].remove();
-      bind(/Weather & Herd Care|View Tips/,()=>route(19));bind(/Disease Alerts/,()=>route(20));bind(/Medicine Info/,()=>route(21));
-      blocks[5].remove(); act(blocks[6],()=>route(22));
+      if (blocks[4]) {
+        blocks[4].innerHTML =
+          '<div class="grid grid-cols-2 gap-2.5">' +
+            '<button id="fh-care" type="button" class="p-3 rounded-xl bg-surface-container-low text-primary text-xs font-bold flex items-center justify-center gap-2">' +
+              '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 00-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 001 1h6a1 1 0 001-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 00-7-7zm2 19h-4v-1h4v1z"/></svg>' +
+              '<span>Care Advice</span></button>' +
+            '<button id="fh-alerts" type="button" class="p-3 rounded-xl bg-surface-container-low text-primary text-xs font-bold flex items-center justify-center gap-2">' +
+              '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>' +
+              '<span>Alerts</span></button>' +
+          '</div>';
+        $('#fh-care').onclick = () => route(19);
+        $('#fh-alerts').onclick = () => route(20);
+      }
+      blocks[5].remove();
+      if (blocks[6]) blocks[6].remove();
       const {reports}=await api('/reports').catch(error => { if (!(error instanceof TypeError)) throw error; return {reports:[]}; });
       const latest = reports[0];
       blocks[3].innerHTML=card('Latest case',latest?summary([['Animal',label(latest.animalType)],['Status',label(latest.status)]])+jump('View case',15,latest.id):'<p>No active cases.</p>');
