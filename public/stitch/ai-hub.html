@@ -281,13 +281,17 @@
           method: 'POST',
           body: {
             animalType: document.getElementById('triageSpecies').value,
-            symptoms: [],
+            symptoms: ['fever'],
+            duration: 'today',
             otherSymptomText: document.getElementById('triageText').value.trim(),
           },
         });
-        const diffs = (data.differentials || []).slice(0, 3).map(d => `<li><strong>${d.disease}</strong> (${Math.round((d.probability || 0) * 100)}%)</li>`).join('');
-        out.innerHTML = `<div><strong>Risk:</strong> ${(data.riskLevel || 'unknown').toUpperCase()} (${data.riskScore ?? '—'}/100)</div>` +
-          (diffs ? `<ul class="list-disc pl-4 mt-1">${diffs}</ul>` : '');
+        const diffs = (data.topDifferentials || data.differentials || []).slice(0, 3)
+          .map(d => `<li><strong>${d.disease || d.name}</strong> (${Math.round((d.probability || d.score || 0) * 100)}%)</li>`).join('');
+        const prec = (data.precautions || []).slice(0, 2).join(' · ');
+        out.innerHTML = `<div><strong>Risk:</strong> ${(data.riskLevel || 'unknown').toUpperCase()} · <strong>Top match:</strong> ${data.diseasePrediction || 'Assessment ready'}</div>` +
+          (diffs ? `<ul class="list-disc pl-4 mt-1">${diffs}</ul>` : '') +
+          (prec ? `<div class="text-slate-500 mt-1">${prec}</div>` : '');
       } catch (e) {
         out.innerHTML = `<p class="text-red-700">${e.message}</p>`;
       }
@@ -306,10 +310,13 @@
             method: 'POST',
             body: { photoData: reader.result, shareForVision: true },
           });
-          const vr = data.visualReview || data;
-          out.innerHTML = `<div><strong>Finding:</strong> ${vr.finding || vr.label || data.label || 'analyzed'}</div>` +
-            `<div><strong>Confidence:</strong> ${vr.confidence != null ? Math.round(vr.confidence * 100) + '%' : '—'}</div>` +
-            `<div class="text-slate-500 mt-1">${vr.summary || vr.note || data.note || 'Pre-screen only; vet confirms.'}</div>`;
+          const vr = data.visualReview || {};
+          const finding = vr.observation || vr.observationCode || data.label || 'Quality checked';
+          const conf = vr.confidence != null ? Math.round(vr.confidence * 100) + '%' : (data.confidence != null ? Math.round(data.confidence * 100) + '%' : '—');
+          const note = vr.care || vr.message || data.note || 'Pre-screen only; vet confirms.';
+          out.innerHTML = `<div><strong>ConvNeXt Finding:</strong> ${finding} ${vr.model ? `<span class="text-slate-400">(${vr.model})</span>` : ''}</div>` +
+            `<div><strong>Confidence:</strong> ${conf}</div>` +
+            `<div class="text-slate-600 mt-1">${note}</div>`;
         } catch (err) {
           out.innerHTML = `<p class="text-red-700">${err.message}</p>`;
         }
