@@ -356,7 +356,6 @@
       const {report:r}=await api('/reports/'+encodeURIComponent(selectedId));
       const uploaded = safePhotoSrc(r.photoUrl);
       const hasPhoto = uploaded.startsWith('/uploads/');
-      const photoPanel = hasPhoto ? card('Case photo',button('Show attached photo','view-photo')+'<div id="case-photo"></div>') : '';
       const title = 'Case dossier';
       if (blocks[0]) {
         blocks[0].querySelectorAll('.font-label-code, .font-label-code-sm').forEach(el => {
@@ -368,18 +367,83 @@
         try { vetOrigin = (await api('/vets/me/profile')).vet || {}; } catch {}
       }
       const gmapsLink = mapsDirLink(r.lat, r.lng, vetOrigin.lat, vetOrigin.lng, 'Navigate in Google Maps');
-      hydrateStitch(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Confirmed diagnosis',r.confirmedDiagnosis],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+gmapsLink+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
-      action('view-photo', async () => {
-        const response = await fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}});
-        if (!response.ok) throw new Error('Could not load the case photo.');
-        const url = URL.createObjectURL(await response.blob());
-        const image = document.createElement('img');
-        image.src = url;
-        image.alt = 'Attached animal photo';
-        image.addEventListener('load', () => URL.revokeObjectURL(url), {once:true});
-        image.addEventListener('error', () => URL.revokeObjectURL(url), {once:true});
-        $('#case-photo').replaceChildren(image);
-      });
+      const riskColors = {
+        critical: 'bg-error-container text-on-error-container',
+        high: 'bg-tertiary-container text-on-tertiary-container',
+        moderate: 'bg-secondary-container text-on-secondary-container',
+        low: 'bg-surface-container-high text-primary',
+      };
+      const riskBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase ' + (riskColors[r.riskLevel] || 'bg-surface-container text-primary') + '">' + E(label(r.riskLevel || 'moderate')) + ' risk</span>';
+      const statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold uppercase bg-primary text-on-primary">' + E(label(r.status)) + '</span>';
+      const metaGrid = '<div class="grid grid-cols-2 gap-3 text-sm">' +
+        [['Farmer', r.farmerName], ['Location', [r.village, r.district, r.state].filter(Boolean).join(', ')],
+         ['Symptoms', (r.symptoms || []).map(label).join(', ')], ['Duration', label(r.duration)],
+         ['Assigned Vet', r.assignedVetName || 'Unassigned'], ['Confirmed Diagnosis', r.confirmedDiagnosis || 'Pending review']]
+        .map(([k, v]) => '<div class="bg-surface-container-low p-2.5 rounded-lg"><div class="text-xs text-on-surface-variant font-semibold uppercase">' + E(k) + '</div><div class="font-medium text-on-surface mt-0.5">' + E(v) + '</div></div>').join('') +
+        '</div>' + (r.otherSymptomText ? '<p class="text-sm bg-surface-container p-2.5 rounded-lg mt-2"><strong>Observations:</strong> ' + E(r.otherSymptomText) + '</p>' : '') +
+        (r.clinicalNote?.text ? '<p class="text-sm bg-surface-container p-2.5 rounded-lg mt-2"><strong>Vet Instructions:</strong> ' + E(r.clinicalNote.text) + '</p>' : '');
+      const aiPanel = '<section class="bg-surface-container-lowest p-4 rounded-xl shadow-sm space-y-3 border-l-4 border-primary">' +
+        '<div class="flex items-center justify-between"><h2 class="text-primary font-bold">AI Clinical &amp; Triage Insights</h2>' +
+        '<span class="text-xs font-semibold px-2 py-0.5 rounded bg-surface-container text-primary">' + E(r.diseasePrediction || 'Analyzing...') + '</span></div>' +
+        '<div id="ai-insights-body" class="text-sm space-y-2"><p class="text-on-surface-variant">Loading AI differentials &amp; guidance...</p></div></section>';
+      const photoPanel = hasPhoto ? '<section class="bg-surface-container-lowest p-4 rounded-xl shadow-sm space-y-2"><h2 class="text-primary font-bold">Attached Animal Photo</h2><div id="case-photo" class="text-sm text-on-surface-variant">Loading photo...</div></section>' : '';
+      const actionsPanel = page >= 23
+        ? card('Case actions', '<div class="flex flex-wrap gap-2 items-center">' + button('Assign to me','assign-self') + gmapsLink + jump('Review / Prescribe',26,r.id) + jump('Issue advisory',27,r.id) + jump('Close & Diagnose',28,r.id) + jump('Queue',23) + '</div>')
+        : card('Care and follow-up', '<div class="flex flex-wrap gap-2">' + jump('Find vet',18) + jump('Emergency help',22) + jump('My cases',14) + jump('Home',5) + '</div>');
+      hydrateStitch(title,
+        '<section class="bg-surface-container-lowest p-4 rounded-xl shadow-sm space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-primary font-bold text-lg capitalize">' + E(label(r.animalType)) + ' · ' + E(r.id) + '</h2><div class="flex gap-2">' + statusBadge + riskBadge + '</div></div>' + metaGrid + '</section>' +
+        aiPanel + photoPanel +
+        card('Next steps', '<ul class="list-disc pl-5 text-sm space-y-1">' + (r.precautions||[]).map(t=>'<li>'+E(t)+'</li>').join('') + '</ul>') +
+        card('Case timeline', (r.statusHistory||[]).map(h=>'<p class="text-sm"><strong>'+E(label(h.status))+'</strong> · '+E(day(h.at))+'</p>').join('')) +
+        actionsPanel);
+
+      // Hydrate AI Triage Differentials + Vet Copilot automatically
+      (async () => {
+        const box = $('#ai-insights-body');
+        if (!box) return;
+        let html = '';
+        try {
+          const preview = await api('/ai/triage-preview', { method: 'POST', body: { animalType: r.animalType, symptoms: r.symptoms || [], duration: r.duration, otherSymptomText: r.otherSymptomText || '', lat: r.lat, lng: r.lng } });
+          const diffs = Array.isArray(preview.differentials) ? preview.differentials : [];
+          if (diffs.length) {
+            html += '<div><div class="text-xs font-semibold uppercase text-on-surface-variant mb-1">Provisional Differentials (Symptom Triage)</div>' +
+              diffs.slice(0, 3).map((d) => {
+                const pct = Math.round((d.probability || d.score || 0) * 100);
+                return '<div class="mb-1.5"><div class="flex justify-between text-xs font-medium"><span>' + E(d.disease) + '</span><span>' + pct + '%</span></div><div class="w-full h-2 bg-surface-container rounded-full overflow-hidden"><div class="h-full bg-primary" style="width:' + Math.min(100, Math.max(8, pct)) + '%"></div></div></div>';
+              }).join('') + '</div>';
+          }
+        } catch {}
+        if (r.photoReview && r.photoReview.observation) {
+          html += '<div class="bg-surface-container p-2.5 rounded-lg text-xs"><strong>Photo AI Pre-Screen:</strong> ' + E(r.photoReview.observation) + (r.photoReview.care ? ' ' + E(r.photoReview.care) : '') + '</div>';
+        }
+        if (page >= 23) {
+          try {
+            const copilot = await api('/ai/vet-copilot/' + encodeURIComponent(r.id));
+            if (copilot.zoonoticWarning || (copilot.ppe && copilot.ppe.length)) {
+              html += '<div class="bg-error-container text-on-error-container p-2.5 rounded-lg text-xs"><strong>PPE / Zoonotic Alert:</strong> ' + E(copilot.zoonoticWarning || copilot.ppe.join(', ')) + '</div>';
+            }
+            if (Array.isArray(copilot.questions) && copilot.questions.length) {
+              html += '<div><div class="text-xs font-semibold uppercase text-on-surface-variant mb-1">AI Copilot Questions for Farmer</div><ul class="list-disc pl-5 text-xs space-y-0.5">' +
+                copilot.questions.slice(0, 4).map((q) => '<li>' + E(q) + '</li>').join('') + '</ul></div>';
+            }
+          } catch {}
+        }
+        box.innerHTML = html || '<p class="text-xs text-on-surface-variant">Provisional prediction: ' + E(r.diseasePrediction || 'N/A') + '</p>';
+      })();
+
+      if (hasPhoto) {
+        fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}}).then(async (response) => {
+          if (!response.ok) throw new Error('Could not load the case photo.');
+          const url = URL.createObjectURL(await response.blob());
+          const image = document.createElement('img');
+          image.src = url;
+          image.alt = 'Attached animal photo';
+          image.className = 'rounded-lg max-h-72 w-auto object-contain border border-outline-variant';
+          image.addEventListener('load', () => URL.revokeObjectURL(url), {once:true});
+          image.addEventListener('error', () => URL.revokeObjectURL(url), {once:true});
+          $('#case-photo')?.replaceChildren(image);
+        }).catch(() => { const p = $('#case-photo'); if (p) p.textContent = 'Photo unavailable.'; });
+      }
     }
     if (page === 25) {
       action('assign-self', async () => {
