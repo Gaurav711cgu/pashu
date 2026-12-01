@@ -1930,7 +1930,7 @@ function createApp(options = {}) {
           mr: 'तातडीची सूचना: संभाव्य आजार किंवा गंभीर लक्षणे आढळली आहेत. कृपया त्वरित पशुवैद्यांशी संपर्क साधा आणि आजाराचा अहवाल नोंदवा.',
         };
 
-        const { retrieveKnowledge, sanitizeHistory } = require('./ai/husbandryKnowledge');
+        const { retrieveKnowledge, sanitizeHistory, buildFallbackVetSummary } = require('./ai/husbandryKnowledge');
         const citations = retrieveKnowledge(msgRes.value, {
           animalType: context.animalType,
           season: context.season,
@@ -1941,10 +1941,38 @@ function createApp(options = {}) {
 
         let reply = '';
         let usedLlm = false;
+        let vetSummary = null;
         const providers = aiModule?.providerGateway?.getConfiguredProviders?.() || [];
 
         if (illnessDetected) {
           reply = referral[context.language] || referral.en;
+          vetSummary = buildFallbackVetSummary(msgRes.value, nlpParsed, context);
+          if (providers.length > 0 && typeof aiModule?.providerGateway?.callLLM === 'function') {
+            try {
+              const cleanFarmerNote = msgRes.value
+                .replace(/\x00/g, '')
+                .replace(/<\/?farmer_input>/gi, '')
+                .replace(/\[INST\]|<\|im_[^>]*\|?>/gi, '')
+                .replace(/system\s*:/gi, 'system ')
+                .replace(/process\.env/gi, '[filtered]');
+              const summaryPrompt = [
+                'Rewrite the farmer observation below into a clear, factual 1-2 sentence handover note for a veterinarian.',
+                'Do NOT diagnose diseases, do NOT suggest medicines or dosages, and only restate what the farmer observed.',
+                `Detected species: ${vetSummary.animalType || 'unspecified'}, Extracted symptoms: ${vetSummary.symptoms.join(', ') || 'see note'}.`,
+                `<farmer_input>${cleanFarmerNote}</farmer_input>`,
+              ].join('\n');
+              const enhanced = await withTimeout(aiModule.providerGateway.callLLM(summaryPrompt, { maxTokens: 180 }), 4500);
+              if (typeof enhanced === 'string' && enhanced.trim().length > 10) {
+                vetSummary.structuredNote = enhanced
+                  .replace(/(OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|DATA_DIR|mfaSecret|process\.env)/gi, '[redacted]')
+                  .replace(/\b(sk-[A-Za-z0-9_-]{10,}|AIza[A-Za-z0-9_-]{10,})\b/g, '[redacted]')
+                  .trim();
+                vetSummary.enhancedByAi = true;
+              }
+            } catch {
+              // Keep deterministic fallback summary cleanly.
+            }
+          }
         } else if (providers.length > 0 && typeof aiModule?.providerGateway?.callLLM === 'function') {
           try {
             const sanitizedUserInput = msgRes.value
@@ -2002,6 +2030,7 @@ function createApp(options = {}) {
           illnessDetected,
           redFlag: illnessDetected,
           weatherContext,
+          ...(vetSummary ? { vetSummary } : {}),
           citations: citations.map(({ id, title, source: src }) => ({ id, title, source: src })),
           provenance: {
             mode: usedLlm ? 'hybrid_external_ai' : 'local_model',

@@ -79,6 +79,17 @@ test('confirmedDiagnosis, climate-chat citations, and Email OTP fail-closed/live
     assert.equal(chat.status, 200);
     assert.ok(Array.isArray(chat.json.citations) && chat.json.citations.length >= 1);
 
+    const sickChat = await reqJson(baseUrl, '/api/ai/climate-chat', {
+      method: 'POST',
+      token: farmerToken,
+      body: { message: 'my cow has high fever and not eating since 2 days' },
+    });
+    assert.equal(sickChat.status, 200);
+    assert.equal(sickChat.json.illnessDetected, true);
+    assert.ok(sickChat.json.vetSummary && typeof sickChat.json.vetSummary.structuredNote === 'string');
+    assert.equal(sickChat.json.vetSummary.animalType, 'cow');
+    assert.ok(sickChat.json.vetSummary.symptoms.includes('fever'));
+
     // 3. Farmer submits report, Admin verifies vet, Vet closes with confirmedDiagnosis
     const rep = await reqJson(baseUrl, '/api/reports', {
       method: 'POST',

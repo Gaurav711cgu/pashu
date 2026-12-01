@@ -328,12 +328,30 @@
       const chatHistory = [];
       replace('Weather and herd care', card('Ask about routine care',
         '<form id="care-question">' + field('message', 'Your question', 'text', true) +
-        '<button class="underline">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
+        '<button class="underline">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-vet-summary" class="mt-3"></div><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
       submitForm('care-question', async ({message: question}) => {
         const data = await api('/ai/climate-chat', {method:'POST',body:{message:question, history: chatHistory.slice(-6), ...Auth.user.location}});
         const reply = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
         chatHistory.push({ role: 'user', text: question }, { role: 'assistant', text: reply });
         $('#care-answer').textContent = reply;
+        const vs = data.vetSummary;
+        if (vs && vs.structuredNote) {
+          $('#care-vet-summary').innerHTML = card('Vet-Ready Summary (for your report)',
+            '<p class="text-sm">' + E(vs.structuredNote) + '</p>' + button('Use in Sick Animal Report', 'use-vet-summary'));
+          action('use-vet-summary', () => {
+            sessionStorage.setItem(draftKey, JSON.stringify({
+              ownerId: Auth.user.id,
+              clientRequestId: crypto.randomUUID(),
+              ...(vs.animalType ? { animalType: vs.animalType } : {}),
+              ...(Array.isArray(vs.symptoms) && vs.symptoms.length ? { symptoms: vs.symptoms } : {}),
+              ...(vs.duration ? { duration: vs.duration } : {}),
+              otherSymptomText: vs.structuredNote,
+            }));
+            route(6);
+          });
+        } else {
+          $('#care-vet-summary').innerHTML = '';
+        }
         const cites = Array.isArray(data.citations) ? data.citations : [];
         $('#care-citations').innerHTML = cites.length
           ? '<strong>Sources:</strong> ' + cites.map(c => E(c.source + ' — ' + c.title)).join(' · ')

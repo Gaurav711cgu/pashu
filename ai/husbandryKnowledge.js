@@ -124,4 +124,22 @@ function sanitizeHistory(history) {
     }));
 }
 
-module.exports = { KNOWLEDGE_BASE, retrieveKnowledge, sanitizeHistory };
+function buildFallbackVetSummary(rawText, nlpParsed = null, context = {}) {
+  const animalType = nlpParsed?.animalType || context?.animalType || null;
+  const symptoms = Array.isArray(nlpParsed?.symptoms) ? nlpParsed.symptoms : [];
+  const duration = nlpParsed?.duration || null;
+  const parts = [];
+  parts.push(`Animal: ${animalType || 'livestock'}`);
+  if (symptoms.length) parts.push(`Observed symptoms: ${symptoms.map((s) => s.replaceAll('_', ' ')).join(', ')}`);
+  if (duration) parts.push(`Duration: ${duration.replaceAll('_', ' ')}`);
+  const cleanRaw = String(rawText || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  if (cleanRaw) parts.push(`Farmer note: "${cleanRaw}"`);
+  return {
+    animalType,
+    symptoms,
+    duration,
+    structuredNote: parts.join(' | '),
+  };
+}
+
+module.exports = { KNOWLEDGE_BASE, retrieveKnowledge, sanitizeHistory, buildFallbackVetSummary };
