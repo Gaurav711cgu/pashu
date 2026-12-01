@@ -194,8 +194,8 @@
   </main>
 
   <script>
-    const token = localStorage.getItem('pashu_token') || sessionStorage.getItem('pashu_token') || '';
-    const userRaw = localStorage.getItem('pashu_user') || sessionStorage.getItem('pashu_user');
+    const token = localStorage.getItem('pm_token') || localStorage.getItem('pm_admin_token') || sessionStorage.getItem('pm_token') || '';
+    const userRaw = localStorage.getItem('pm_user') || localStorage.getItem('pm_admin_user') || sessionStorage.getItem('pm_user');
     let user = null;
     try { user = userRaw ? JSON.parse(userRaw) : null; } catch {}
 
