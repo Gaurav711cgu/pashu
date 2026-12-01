@@ -218,15 +218,33 @@
       blocks[0].textContent='Step 2 of 6 · '+label(draft.animalType);
       [blocks[3],blocks[4],blocks[6]].forEach(b=>b.remove());
       const ids=['fever','limping','mouth_blisters','not_eating','breathing_problem','diarrhea','swelling_body','less_milk'];
-      const checks=all('#symptoms-grid input');checks.forEach((x,i)=>{x.checked=draft.symptoms?.includes(ids[i])||false; x.onchange=()=>x.closest('label').style.outline=x.checked?'2px solid #1b2559':''; x.onchange();});
-      const notes=$('#symptom-notes');notes.value=draft.otherSymptomText||'';
+      const checks=all('#symptoms-grid input');
+      const notes=$('#symptom-notes'); notes.value=draft.otherSymptomText||'';
+      const saveSymptoms = () => {
+        const symptoms=ids.filter((_,i)=>checks[i].checked);
+        if(notes.value.trim())symptoms.push('other');
+        update({symptoms,otherSymptomText:notes.value.trim()});
+      };
+      checks.forEach((x,i)=>{
+        x.checked=draft.symptoms?.includes(ids[i])||false;
+        x.closest('label').style.outline=x.checked?'2px solid #1b2559':'';
+        x.onchange=()=>{x.closest('label').style.outline=x.checked?'2px solid #1b2559':''; saveSymptoms();};
+      });
+      notes.addEventListener('input', saveSymptoms);
       bind(/Continue to Duration/,()=>{const symptoms=ids.filter((_,i)=>checks[i].checked); if(notes.value.trim())symptoms.push('other');if(!symptoms.length)throw new Error('Select or describe a symptom.');update({symptoms,otherSymptomText:notes.value.trim()});route(8);});
     }
     if(page===8){
       blocks[1].textContent=label(draft.animalType)+' · '+(draft.symptoms||[]).map(label).join(', '); blocks[6].remove(); $('#gestation-drawer')?.remove();
       const durations=['today','2_3_days','more_than_3_days','more_than_week'];
       const options=all('input[name=duration]');
-      options.forEach((x,i)=>{x.checked=draft.duration===durations[i];x.onchange=()=>options.forEach(a=>a.closest('label').style.outline=a.checked?'2px solid #1b2559':'');});
+      const saveDuration = () => {
+        options.forEach(a=>a.closest('label').style.outline=a.checked?'2px solid #1b2559':'');
+        const duration=durations[options.findIndex(x=>x.checked)];
+        update({...(duration?{duration}:{}), pregnant:$('input[name=pregnancy_status]:checked')?.value==='pregnant'});
+      };
+      options.forEach((x,i)=>{x.checked=draft.duration===durations[i];x.onchange=saveDuration;});
+      all('input[name=pregnancy_status]').forEach((p)=>{p.onchange=saveDuration;});
+      saveDuration();
       bind(/Continue to Photo/,()=>{const duration=durations[options.findIndex(x=>x.checked)];if(!duration)throw new Error('Select a duration.');update({duration,pregnant:$('input[name=pregnancy_status]:checked')?.value==='pregnant'});route(9);});
     }
     if(page===10){
