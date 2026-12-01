@@ -232,7 +232,9 @@
     if(page===10){
       [blocks[3],blocks[4],blocks[7]].forEach(b=>b.remove());
       const district=$('#districtSelect'); const input=document.createElement('input');input.id=district.id;input.className=district.className;district.replaceWith(input);
-      for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) document.getElementById(id).value=draft[key] || '';
+      const stateEl = document.getElementById('stateInput');
+      if (stateEl) { stateEl.removeAttribute('readonly'); stateEl.classList.remove('cursor-not-allowed'); }
+      for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) document.getElementById(id).value=draft[key] || (key==='state' ? 'Odisha' : '');
       $('#coordsDisplay').textContent=Number.isFinite(draft.lat)?draft.lat.toFixed(4)+', '+draft.lng.toFixed(4):'No coordinates selected';
       act($('#gpsBtn'), () => new Promise((resolve, reject) => {
         const unavailable = () => reject(new Error('GPS is unavailable. Enter the village and district instead.'));
