@@ -375,40 +375,93 @@
         x.onchange=()=>{x.closest('label').style.outline=x.checked?'2px solid #1b2559':''; saveSymptoms();};
       });
       notes.addEventListener('input', saveSymptoms);
-      const micNotice = blocks[4]?.querySelector('.bg-error-container');
-      if (micNotice) { micNotice.hidden = true; micNotice.style.display = 'none'; }
+      const stopBtn = $('#stop-dictate-btn');
+      const liveBar = stopBtn?.parentElement;
+      if (liveBar) liveBar.style.display = 'none';
+      const applyVoiceAI = async (text) => {
+        if (!text.trim()) return;
+        try {
+          const parsed = await api('/ai/voice-intake', { method: 'POST', body: { text, language: Auth.user?.language || 'en' } });
+          for (const sym of parsed.symptoms || []) {
+            const idx = ids.indexOf(sym);
+            if (idx >= 0 && checks[idx]) {
+              checks[idx].checked = true;
+              checks[idx].closest('label').style.outline = '2px solid #1b2559';
+            }
+          }
+          if (parsed.duration && !draft.duration) update({ duration: parsed.duration });
+          saveSymptoms();
+        } catch {}
+      };
+      let aiTimer = null;
+      notes.addEventListener('input', () => {
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(() => applyVoiceAI(notes.value), 700);
+      });
       const micBtn = $('#dictate-toggle-btn');
       if (micBtn) {
-        act(micBtn, async () => {
+        let activeRec = null;
+        const stopListening = () => {
+          if (activeRec) { try { activeRec.stop(); } catch {} activeRec = null; }
+          if (liveBar) liveBar.style.display = 'none';
+          micBtn.textContent = 'Speak Symptoms (Odia / Hindi / English)';
+        };
+        if (stopBtn) stopBtn.onclick = stopListening;
+        micBtn.onclick = async () => {
+          if (activeRec) { stopListening(); return; }
           const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-          if (!SR) throw new Error('Voice dictation is unavailable in this browser. Type your animal symptoms below.');
-          const langMap = { hi: 'hi-IN', or: 'or-IN', mr: 'mr-IN', en: 'en-IN' };
-          const rec = new SR();
-          rec.lang = langMap[Auth.user?.language] || 'en-IN';
-          rec.interimResults = false;
-          rec.maxAlternatives = 1;
-          micBtn.textContent = 'Listening... Speak now';
-          const transcript = await new Promise((resolve, reject) => {
-            rec.onresult = (ev) => resolve(ev.results?.[0]?.[0]?.transcript || '');
-            rec.onerror = (ev) => reject(new Error(ev.error === 'not-allowed' ? 'Microphone permission denied. Enable mic access in browser settings.' : 'Could not hear speech. Please try again.'));
-            rec.start();
-          }).finally(() => { micBtn.textContent = 'Speak Symptoms (Odia / Hindi / English)'; });
-          if (!transcript.trim()) return;
-          notes.value = (notes.value.trim() ? notes.value.trim() + ' ' : '') + transcript.trim();
-          try {
-            const parsed = await api('/ai/voice-intake', { method: 'POST', body: { text: transcript, language: Auth.user?.language || 'en' } });
-            for (const sym of parsed.symptoms || []) {
-              const idx = ids.indexOf(sym);
-              if (idx >= 0 && checks[idx]) {
-                checks[idx].checked = true;
-                checks[idx].closest('label').style.outline = '2px solid #1b2559';
+          if (!SR) {
+            message('Browser mic unsupported here — tap inside the box below and use your phone keyboard mic.');
+            notes.focus();
+            return;
+          }
+          const langMap = { hi: 'hi-IN', mr: 'mr-IN', en: 'en-IN', or: 'en-IN' };
+          const startRec = (langCode) => {
+            const rec = new SR();
+            activeRec = rec;
+            rec.lang = langCode;
+            rec.interimResults = true;
+            rec.continuous = false;
+            const baseNotes = notes.value.trim();
+            let finalText = '';
+            if (liveBar) liveBar.style.display = 'flex';
+            micBtn.textContent = 'Listening... Tap to Stop';
+            rec.onresult = (ev) => {
+              let interim = '';
+              finalText = '';
+              for (let i = 0; i < ev.results.length; i++) {
+                const seg = ev.results[i][0]?.transcript || '';
+                if (ev.results[i].isFinal) finalText += seg + ' ';
+                else interim += seg;
               }
-            }
-            if (parsed.duration && !draft.duration) update({ duration: parsed.duration });
-          } catch {}
-          saveSymptoms();
-          message('Voice captured and symptoms updated.');
-        });
+              const combined = (finalText + interim).trim();
+              if (combined) {
+                notes.value = (baseNotes ? baseNotes + ' ' : '') + combined;
+                saveSymptoms();
+              }
+            };
+            rec.onerror = (ev) => {
+              if (ev.error === 'language-not-supported' && langCode !== 'en-IN') {
+                activeRec = null;
+                startRec('en-IN');
+                return;
+              }
+              stopListening();
+              if (ev.error === 'not-allowed') message('Microphone blocked. Allow mic permission in browser settings.');
+              else if (ev.error !== 'aborted') message('Could not hear speech. Tap the box below or try again.');
+            };
+            rec.onend = async () => {
+              const captured = (finalText || notes.value.slice(baseNotes.length)).trim();
+              stopListening();
+              if (captured) {
+                await applyVoiceAI(notes.value);
+                message('Voice captured and symptoms updated by AI.');
+              }
+            };
+            try { rec.start(); } catch { stopListening(); }
+          };
+          startRec(langMap[Auth.user?.language] || 'en-IN');
+        };
       }
       bind(/Continue to Duration/,()=>{const symptoms=ids.filter((_,i)=>checks[i].checked); if(notes.value.trim())symptoms.push('other');if(!symptoms.length)throw new Error('Select or describe a symptom.');update({symptoms,otherSymptomText:notes.value.trim()});route(8);});
     }
