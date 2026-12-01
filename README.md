@@ -1,328 +1,295 @@
-# Pashu Mitra
+# Pashu Mitra (पशु मित्र / ପଶୁ ମିତ୍ର)
 
-Pashu Mitra is a livestock health reporting and veterinary support app. Farmers
-submit cases and track follow-up. Verified veterinarians review cases, assign
-visits, and publish advisories. Administrators manage verification, facilities,
-audit events, and exports. [plan.md](./plan.md) maps all 36 screens to the API and
-documents the zero-cost pilot. [DESIGN.md](./DESIGN.md) describes the design.
+**Pashu Mitra** is a zero-dependency Node.js livestock disease surveillance, clinical triage, and **1962 Mobile Veterinary Unit (MVU)** dispatch platform built for rural farmers, field veterinarians, and state animal husbandry administrators. It runs offline-first on mobile phones, integrates live keyless weather/geocoding/clinic APIs, and ships with a 143-test security and end-to-end verification suite.
 
-## Run a local demo
+---
 
-Use Node.js 20 or newer. The app has no npm dependencies or build step.
+## Key Highlights
 
-```bash
-npm run seed:demo
-npm run start:demo
+- **Zero External Node Dependencies:** Built purely on Node.js (`>= 20.0.0`) built-in modules (`http`, `https`, `crypto`, `fs`, `path`). No `node_modules` supply-chain bloat.
+- **3 Integrated Role Modes:** Mobile-first **Farmer Shell** (`/` or `/stitch`), **Veterinarian Command Queue & Field Map** (`/stitch` → Vet), and **Admin Governance Console** (`/admin`).
+- **Clinical Safety & Honest AI:** Species-gated Bayesian symptom triage (`ai/triageEngine.js`) with hard red-flag overrides (`died`, `bleeding`, `breathing_problem`, `cannot_walk`), **Agro-Climatic Endemic vs. Anomaly** stratification, pure-Node WAV cough screening, and optional Gemini / Ollama / ConvNeXt-Tiny vision backends.
+- **Keyless Live Geospatial & Weather Context:** Real-time **Open-Meteo** weather + NRC Heat Stress (THI), **OpenStreetMap Nominatim** geocoding, **Overpass** nearby vet clinics, Haversine + **2-opt MVU route optimization**, and one-tap **Google Maps** turn-by-turn navigation (`https://www.google.com/maps/dir/?api=1`).
+- **Offline-First PWA & 4-Language Accessibility:** Works in **English (`en`), Hindi (`hi`), Odia (`or`), and Marathi (`mr`)** with cached Material Symbols icons (`public/sw.js`), voice narration/intake (`public/js/voice-accessibility.js`), and an offline report Outbox.
+
+---
+
+## Workflow Screenshots
+
+| Farmer Sign-In (`01.html`) | Farmer Home (`05.html`) | Farmer Case History (`14.html`) |
+| :---: | :---: | :---: |
+| ![Farmer Sign-In](docs/screenshots/01_mobile.png) | ![Farmer Home](docs/screenshots/05_mobile.png) | ![Farmer Case History](docs/screenshots/14_mobile.png) |
+
+| Vet Triage Queue & Profile (`23.html`) | Admin Governance Console (`29.html`) |
+| :---: | :---: |
+| ![Vet Triage Queue](docs/screenshots/23_mobile.png) | ![Admin Console](docs/screenshots/29_desktop.png) |
+
+---
+
+## System & Role Workflows
+
+```mermaid
+flowchart LR
+    F["Farmer (/stitch)"] -->|"1. Register / Sign In + GPS"| R["POST /api/reports\n(Bayesian Triage + Climate Fit)"]
+    R -->|"2. Alert only Verified Vets"| V["Veterinarian (23.html)"]
+    V0["New Vet Registration\n(status: pending)"] -->|"Blocked (403) from\npatient PII"| A["Admin Console (/admin)"]
+    A -->|"3. Verify Credentials\n(TOTP MFA)"| V
+    V -->|"4. 2-opt MVU Route +\nGoogle Maps + Rx Note"| F
+    A -->|"5. Export Bharat Pashudhan\n& NADRES CSV"| G["State / DAHD Reporting"]
 ```
 
-Open [Farmer and Vet](http://localhost:8080/) or [Admin](http://localhost:8080/admin).
-For Farmer or Vet, enter a number below and use the verification code shown on
-screen. The local preview uses sample records and generates the code locally.
+### 1. Farmer Mode (`http://localhost:8080/stitch` or `/`)
+- **Sign In / Create Account (`01.html`, `02.html`):** Enter your 10-digit Indian mobile number (`+91`, `0`, and spaces are normalized automatically). In **Demo mode**, the 6-digit OTP appears on screen; in **Live mode**, sign in with **Password** (+ optional TOTP authenticator).
+- **Home Dashboard (`05.html`):** View live **Weather & THI (Heat Stress)**, switch between **EN / हिन्दी / ଓଡ଼ିଆ / मराठी**, or open the **Voice & Audio** accessibility dock.
+- **6-Step Sick Animal Report (`06.html`–`12.html`):**
+  1. Select species (`cow`, `buffalo`, `goat`, `sheep`, `pig`, `poultry`) or pick from **My Herd** (`16.html`, 12-digit Verhoeff-validated Pashu Aadhaar).
+  2. Select symptoms (`fever`, `skin_lumps`, `mouth_blisters`, `less_milk`, etc.) or speak/type in EN/HI/OR/MR.
+  3. Choose duration (`today`, `2_3_days`, `more_than_3_days`, `more_than_week`).
+  4. Optionally attach a resized photo or record a 5-second cough audio clip.
+  5. Detect GPS or search your village/district via Nominatim.
+  6. Review the real-time symptom triage preview and submit (or queue offline in **Outbox** `13.html`).
+- **Find Vet & Distance (`18.html`):** Lists Admin-verified doctors and live OpenStreetMap clinics sorted by **Haversine distance (`km`)** from your farm/GPS pin, with **Call** (`tel:`) and **Google Maps Directions**.
 
-| Account | Credentials |
-| --- | --- |
-| Farmer | `9861100001` |
-| Verified veterinarian | `9861200001` |
-| Veterinarian awaiting review | `9861200004` |
-| Demo administrator | `admin@pashumitra.local` / `Admin@12345` |
+### 2. Veterinarian Mode (`http://localhost:8080/stitch` → Vet)
+- **Verification Gate (`23.html`):** Newly registered vets start in `pending` status and **cannot view farmer PII or reports (`403`)** until an Admin approves them.
+- **Clinic Pin & Profile:** Enter clinic details or tap **Use current GPS** (`23.html`), then click **Save profile**. Once approved, tap **Refresh status & queue**.
+- **Triage, Field Map & Copilot (`23.html`–`28.html`):** Filter cases (`All`, `Emergency`, `Scheduled`, `Attended`), view the Leaflet field map (`24.html`), run **2-opt MVU route optimization**, open **Navigate in Google Maps** (`24.html`/`25.html`), inspect pregnancy/zoonotic PPE checklists, record treatment notes (`26.html`), publish 4-language advisories (`27.html`), and close cases (`28.html`).
 
-Demo data is stored in `data/db.demo.json`. Stop the demo server before running
-`npm run seed:demo -- --force` to reset an existing demo database. This replaces
-its sample and user-created demo records. The demo uses a separate upload
-folder by default.
+### 3. Admin Governance Console (`http://localhost:8080/admin` / `04.html`)
+- **MFA Login (`04.html`):** Sign in with the Admin email, password, and RFC 6238 TOTP code generated by `node create-admin.js`.
+- **Vet Verification (`30.html`, `31.html`):** Approve (`verified`) or reject (`rejected` with reason) pending veterinarians.
+- **Operations & Security (`32.html`–`36.html`):** Manage reports/alerts, register verified clinics with coordinates, search/disable/reactivate accounts (instantly revoking active sessions), inspect **Security Events** & **Audit Logs**, and download formula-safe CSVs (`reports`, `bharat_pashudhan`, `nadres`).
 
-## Run with Docker
+---
 
-From the repository root, build the image, set up the first administrator, and
-start the frontend and API together.
+## Quick Start (After Downloading GitHub ZIP)
 
-```bash
-docker compose build
-docker compose run --rm app node create-admin.js "Admin Name" admin@example.com --mfa
-docker compose up -d
-```
+### Prerequisites
+- **Node.js `>= 20.0.0`** (tested on Node `v25.9.0`) — [nodejs.org](https://nodejs.org/)
+- **Optional (only for local photo classifier or training):** Python `3.10+` with `torch`, `torchvision`, `timm`, `pillow`
+- **Optional (only for local LLM vision):** [Ollama](https://ollama.com/) with `gemma3:4b`
 
-Open [Pashu Mitra](http://localhost:8080/) and the [admin sign-in](http://localhost:8080/admin).
-If port 8080 is in use, start with `PASHU_HOST_PORT=8081 docker compose up -d`.
-Save the generated admin password and authenticator setup key. Stop the app
-before rerunning the admin command so only one process writes to the JSON store.
-The `app-data` volume keeps accounts, sessions, reports, and uploads across
-container recreations. Keep this volume when running `docker compose down`.
-
-For a single-host pilot, keep the app on this volume and expose it only
-through the private HTTPS setup below. With the app stopped, archive the
-entire volume and copy the archive to a separate, access-controlled disk.
+### 1. macOS & Linux Setup
 
 ```bash
-umask 077
-backup="pashu-data-$(date +%Y%m%d-%H%M%S).tar.gz"
-docker compose stop app
-docker compose run --rm --no-deps -T app tar -C /app/data -czf - . > "$backup"
-docker compose up -d
-tar -tzf "$backup"
-```
+unzip pashu-main.zip && cd pashu-mitra   # or inside cloned repo
+cp .env.example .env
 
-To rehearse recovery, use a new Compose project name so the restore creates a
-separate volume. Restore only from an archive you created and trust.
+# Option A: Quick Demo Sandbox (pre-seeded farmers, vets, cases + on-screen OTP)
+node seed.js --demo
+APP_MODE=demo node server.js
 
-```bash
-docker compose -p pashu-restore-check run --rm --no-deps -T app tar -C /app/data -xzf - < "$backup"
-PASHU_HOST_PORT=8081 docker compose -p pashu-restore-check up -d
-```
-
-At port 8081, log in with an existing account, open a saved report and its
-photo, and verify the photo needs an authorized session. Shut down the restore
-project when done. Store the backup and restore volume as privately as the
-original database.
-
-## Cloud hosting
-
-The Docker image serves the website and API on the same URL. For a disposable
-preview on [Render](https://render.com/docs/docker), create a Free Web Service
-from the repository, select Docker, and set the health check path to
-`/api/health`. The server uses Render's `PORT` and defaults to live mode.
-Render Free spins down after 15 idle minutes and clears the local filesystem on
-spin-down, restart, or redeploy. Its free Postgres database expires after
-30 days. [Render Free limits](https://render.com/docs/free)
-
-[Hugging Face Docker Spaces](https://huggingface.co/docs/hub/en/spaces-sdks-docker)
-can also run the image with `sdk: docker` and `app_port: 8080` in the Space's
-README metadata. CPU Basic Spaces can sleep and their local disk is ephemeral.
-Hugging Face supports attaching a Storage Bucket, which would need integration
-and testing with this app's storage layer.
-
-Keep real records on the local Docker volume until the hosted app has durable
-storage for both the database and protected uploads. A move to managed
-Postgres and private object storage requires a storage migration.
-
-### Deploy the app and vision model on one Mac
-
-Build the app, create the first administrator with MFA, and start the
-application with the existing durable Compose volume:
-
-```bash
-docker compose build
-docker compose run --rm app node create-admin.js "Pilot Admin" admin@example.com --mfa
-docker compose up -d
-```
-
-Open `http://localhost:8080/stitch` and `http://localhost:8080/admin`. For an
-eligible private, non-commercial pilot, connect the host and test devices to
-the same Tailscale network. Use `tailscale serve --bg 8080` on the host, then
-open the resulting HTTPS URL on the phone so it can grant camera and location
-permissions. Keep the host running and back up the Compose volume to a
-separate disk. [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve)
-
-For photo review, run Ollama on the same Mac with cloud features disabled,
-pull `gemma3:4b`, and set `OLLAMA_VISION_URL=http://host.docker.internal:11434`
-in the project's `.env`. Bring the application back up with
-`docker compose up -d` to apply the environment change. Keep the Ollama port
-private. The photo button remains off in live mode until
-`ENABLE_LIVE_PHOTO_REVIEW=true` is set after veterinary validation.
-For a validated replacement model, install it in Ollama and set
-`OLLAMA_VISION_MODEL` to its local tag. [Ollama local configuration](https://docs.ollama.com/faq)
-
-### Split hosting with Vercel and Hugging Face
-
-For a synthetic-data preview, deploy the existing Dockerfile to a Hugging Face
-Docker Space and set `sdk: docker` and `app_port: 8080` in its Space README
-metadata. The Space serves the app and API together. The Dockerfile runs the
-Node app, so photo inference needs a separately reachable Ollama service.
-Keep photo suggestions off on the public preview. [Hugging Face Docker Spaces](https://huggingface.co/docs/hub/en/spaces-sdks-docker)
-
-If using Vercel for the frontend, publish `public/` as a static deployment.
-Rewrite `/` and `/stitch` to `/stitch/01.html` and `/admin` to
-`/stitch/04.html`. Rewrite `/api/:path*` and `/uploads/:path*` to the same
-paths on the Space's HTTPS origin. Keep both external rewrites uncached.
-Deploying the frontend separately still leaves data persistence and model
-compute with the backend host. [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
-
-## Run with an empty database
-
-```bash
-node create-admin.js "Admin Name" admin@example.com --mfa
+# Option B: Clean Live Mode (zero fake data; requires creating an Admin)
+node create-admin.js "State Admin" admin@example.com --mfa
 npm start
 ```
 
-`APP_MODE=live` is the default. It uses `data/db.json`. Use a fresh `DATA_DIR`
-for a clean instance. Save the generated credentials securely and add the TOTP
-secret to an authenticator. Farmers and veterinarians can register and sign in
-with a password and optional TOTP. New veterinarian accounts await admin
-verification before they can access cases.
+### 2. Windows Setup (PowerShell & Command Prompt)
 
-Sign-in survives a page refresh and a clean server restart. The backend saves
-hashed session tokens in its JSON database. Farmer and vet sessions default to
-24 hours and admin sessions to 8 hours. A successful sign-out revokes the
-server session and records an event in the admin security log.
+> **Windows Compatibility Note:** `package.json` scripts like `npm run start:demo` use POSIX syntax (`APP_MODE=demo node server.js`), which **does not work** directly in Windows `cmd.exe` or PowerShell. Use the Windows commands below instead:
 
-## Zero-cost pilot
+**Windows PowerShell:**
+```powershell
+cd pashu-mitra
+Copy-Item .env.example .env
 
-Keep the pilot data separate from the development database. Run one Node
-process on an existing host with persistent storage. The pilot command binds
-to loopback and starts in live mode with provider-based SMS and AI disabled.
+# Option A: Demo Sandbox
+node seed.js --demo
+$env:APP_MODE="demo"; node server.js
 
-```bash
-APP_MODE=live DATA_DIR="$PWD/data/pilot" DB_FILE= UPLOAD_DIR= node create-admin.js "Pilot Admin" admin@example.com --mfa
-DATA_DIR="$PWD/data/pilot" DB_FILE= UPLOAD_DIR= npm run start:pilot
+# Option B: Clean Live Mode
+node create-admin.js "State Admin" admin@example.com --mfa
+$env:APP_MODE="live"; node server.js
 ```
 
-For a private, eligible non-commercial pilot, install Tailscale on the host
-and testers' devices and sign in to the same tailnet. Run the following on the
-host while the app is running. If the app uses port `8790`, substitute `8790`.
-Enable HTTPS in Tailscale when prompted.
+**Windows Command Prompt (`cmd.exe`):**
+```cmd
+cd pashu-mitra
+copy .env.example .env
 
-```bash
-tailscale serve --bg 8080
-tailscale serve status
+:: Option A: Demo Sandbox
+node seed.js --demo
+set APP_MODE=demo && node server.js
+
+:: Option B: Clean Live Mode
+node create-admin.js "State Admin" admin@example.com --mfa
+set APP_MODE=live && node server.js
 ```
 
-Open the indicated HTTPS URL from a second tailnet device. Add `/admin` for
-administration. Test registration, a report submission, and a protected photo
-on that device. Keep the app bound to loopback and the host awake. Tailscale
-persists its forwarding configuration, and the Node process must be running
-to serve the app. [Tailscale Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve)
+**Windows Notes for Other Components:**
+- **Git / Symlinks / File Permissions:** `lib/store.js` uses `0o600` file modes on POSIX; on Windows NTFS Node ignores POSIX `chmod` bits safely.
+- **Python Photo Classifier (`scripts/photo-classifier-server.py`):** Works on Windows Python `3.10–3.12` (`pip install torch torchvision timm pillow`). It automatically uses NVIDIA CUDA if available, or CPU otherwise (Apple MPS is macOS-only).
+- **Ollama on Windows:** Install Ollama for Windows, run `ollama pull gemma3:4b`, and set `OLLAMA_VISION_URL=http://127.0.0.1:11434` in `.env`.
 
-Before using real records, stop the app and back up the entire pilot data
-directory, including uploads. Verify a restore into a separate data directory
-by signing in and opening a saved report and photo. A free Render preview
-uses an ephemeral disk, so it needs external persistence before it can store
-real records. [Render Free](https://render.com/docs/free)
+### Demo Accounts (When running with `APP_MODE=demo` & `seed.js --demo`)
 
-Serve map libraries locally. The street map uses OpenStreetMap tiles with
-visible attribution and ordinary browser caching. Geocoding uses public place
-searches through Nominatim. Set `NOMINATIM_URL=` to disable it,
-`OVERPASS_ENABLED=false` to use verified clinics only, or
-`OPEN_METEO_ENABLED=false` to disable external weather.
-See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
+| Role | Credentials | Notes |
+| --- | --- | --- |
+| **Farmer** | `9861100001` | Use **Sign in with SMS** (OTP displays on screen in demo mode) |
+| **Verified Veterinarian** | `9861200001` | Pre-verified with clinic pin; sees cases immediately |
+| **Pending Veterinarian** | `9861200004` | Blocked (`403`) until Admin approves in `/admin` |
+| **Demo Administrator** | `admin@pashumitra.local` / `Admin@12345` | Sign in at `http://localhost:8080/admin` |
 
-Copy `.env.example` to `.env` to configure the server. `DATA_DIR` changes the
-storage root. `DB_FILE` and `UPLOAD_DIR` override storage paths. Keep those paths
-separate across modes. `PORT` defaults to `8080`. Set `HOST=127.0.0.1` to bind
-only to the local machine. `ALLOWED_ORIGINS` accepts a comma-separated allowlist
-if the frontend and API use different origins.
+Reset demo data anytime (stop server first): `node seed.js --demo --force`.
 
-## What the app provides
+---
 
-| View | Features |
-| --- | --- |
-| Farmer | Report wizard with GPS or typed location, offline submission queue, report timeline, vet finder, weather and herd care, herd tags, disease advisories, medicine reference, and emergency contacts |
-| Veterinarian | Credential review gate, triage queue, map and offline plot, case history, clinical support, case assignment, visit planning, advisory publishing, and staff-entered phone reports |
-| Administrator | Verification, account activation, reports and assignment, facilities, audit and security events, and CSV exports |
+## Environment Variables (`.env`) & API Keys
 
-Animal photos use authenticated uploads. Other farmers cannot access a case
-photo. Voice dictation uses browser speech recognition where supported. An
-optional WAV recording uses the local acoustic signal check. Photo screening
-checks valid file format and size. Clinical findings require veterinary review.
-Screening and triage provenance appear in the responses and workflow UI.
+Copy `.env.example` to `.env` (**never commit `.env` or paste real keys into Git**). `server.js` loads `.env` automatically on startup.
 
-Browser permissions and language support vary by device. After the first
-connected visit and farmer sign-in, the browser can reopen the app offline and
-queue a report. The app checks the session and syncs on reconnect. Its service
-worker caches only public app files. The app stores
-unresolved locations when typed reports lack coordinates. Search and weather
-use Nominatim and Open-Meteo. Nearby clinics combine admin records with Overpass
-results when available. The veterinarian dashboard can plot known coordinates
-when Leaflet is unavailable.
+| Variable | Default / Example | Required? | Purpose |
+| --- | --- | --- | --- |
+| `PORT` / `HOST` | `8080` / `0.0.0.0` | No | HTTP server bind address |
+| `APP_MODE` | `live` (`live` \| `demo`) | No | `live` starts clean & fails closed on OTP; `demo` uses `db.demo.json` |
+| `AI_PROVIDER` | `gemini` (`gemini` \| `openai` \| `anthropic`) | No | Optional LLM for `POST /api/ai/climate-chat` |
+| `AI_MODEL` | `gemini-1.5-flash` | No | Model name for chosen LLM provider |
+| `GEMINI_API_KEY` | *(generate your own)* | **Optional** | Get a free key at [Google AI Studio](https://aistudio.google.com/apikey) and paste into `.env`. Falls back to local weather rules if blank. |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | *(leave blank if using Gemini)* | No | Alternative LLM providers |
+| `PHOTO_REVIEW_PROVIDER` | `ollama` (`ollama` \| `convnext`) | No | Selects local Ollama vision or ConvNeXt-Tiny classifier |
+| `PHOTO_CLASSIFIER_URL` | `http://127.0.0.1:8081` | No | URL for `scripts/photo-classifier-server.py` |
+| `OLLAMA_VISION_URL` / `OLLAMA_VISION_MODEL` | `http://127.0.0.1:11434` / `gemma3:4b` | No | Local Ollama vision server |
+| `ENABLE_LIVE_PHOTO_REVIEW` | `false` | No | Keep `false` until veterinary validation |
+| `SMS_PROVIDER` | *(blank)* (`fast2sms` \| `twilio` \| `msg91`) | No | Optional paid SMS OTP; leave blank to use Password + TOTP |
+| `OPEN_METEO_ENABLED` / `OVERPASS_ENABLED` | `true` / `true` | No | Toggle live Open-Meteo & Overpass APIs |
+| `TRUST_PROXY` | `false` | No | Set `true` only behind a trusted reverse proxy |
 
-## Integrations and deployment
+---
 
-- **SMS OTP** is available in live mode when the configured provider is ready.
-  Set `SMS_PROVIDER` and its matching credentials in `.env.example`. With no
-  provider, live OTP requests return `503`, and password sign-in remains available.
-- **Weather and herd care** uses local guidance by default. An Anthropic key
-  and optional `AI_MODEL` enable external responses in live mode. Illness
-  prompts are directed to veterinary support before external processing.
-- **Phone-in intake** is used by verified vets and admins through
-  `/api/reports/phone-in`. A telephony provider would need a server-side
-  authenticated integration to receive calls automatically.
-- **Exports** are administrative downloads. The Bharat Pashudhan and NADRES
-  adapters produce local CSV files. A receiving system must approve the data
-  format and submission separately.
+## Project Structure
+
+```text
+pashu-mitra/
+├── server.js                  # Zero-dep HTTP server, static routing, auth/RBAC, REST API
+├── create-admin.js            # CLI to create scrypt + RFC 6238 TOTP admin accounts
+├── seed.js                    # Opt-in --demo sandbox data generator
+├── package.json               # Zero runtime dependencies; npm test / verify scripts
+├── Dockerfile & compose.yaml  # Non-root node:22-alpine container + persistent /app/data volume
+├── .env.example               # Template for .env configuration
+├── lib/
+│   ├── store.js               # Atomic tmp->rename JSON DB (data/db.json) & /uploads/ storage
+│   ├── security.js            # Async scrypt, salted HMAC OTP, TOTP, SHA-256 sessions, CSV guard
+│   └── validators.js          # normalizeIndianPhone(), prototype-pollution, magic-byte image checks
+├── ai/
+│   ├── index.js               # AI & live-context route dispatcher
+│   ├── triageEngine.js        # Species-gated Bayesian triage + red-flag & climate invariants
+│   ├── liveContextService.js  # Open-Meteo THI, Agro-Climatic regime, Nominatim, Overpass
+│   ├── nlpSymptomParser.js    # Multilingual (en/hi/or/mr/Romanized) symptom & species parser
+│   ├── bioacousticScreener.js # Pure-Node WAV parser & RMS/ZCR/crest-factor respiratory screener
+│   ├── imageScreener.js       # Strict JPEG/PNG/WebP format validator
+│   ├── farmerPhoto.js         # Allowlisted Ollama (gemma3:4b) & ConvNeXt-Tiny vision adapter
+│   ├── outbreakForecaster.js  # 5 km Haversine DBSCAN clustering, EWMA, Rt trajectory
+│   ├── mvuDispatcher.js       # Priority queue & 2-opt MVU route optimizer
+│   ├── vetCopilot.js          # Pregnancy, zoonotic PPE, withdrawal & carcass checklist
+│   ├── pashuAadhaarGuard.js   # 12-digit Verhoeff check-digit validator
+│   ├── advisorySummarizer.js  # 4-language alert drafter
+│   └── providerGateway.js     # Prompt-injection & secret-redaction LLM gateway
+├── public/
+│   ├── stitch/                # 36 Stitch HTML screens (01-36), compat.css, common.js, entry.js, workflows.js
+│   ├── js/                    # api.js, i18n.js, clinic-directory.js, photo-review.js, voice-accessibility.js
+│   ├── audio/animals/         # HTTP 206 Range-streamed animal reference sounds
+│   ├── assets/                # Brand SVGs, species icons, PWA icons
+│   ├── vendor/                # Local Leaflet + MarkerCluster (works offline)
+│   ├── sw.js                  # Service worker caching farmer shell + Google Fonts / Material Symbols
+│   └── manifest.webmanifest   # PWA manifest
+├── scripts/
+│   ├── evaluate-photo-model.js    # Held-out farmGroup-isolated baseline evaluator
+│   ├── train-photo-classifier.py  # ConvNeXt-Tiny trainer (CUDA / Apple MPS / CPU)
+│   └── photo-classifier-server.py # Local HTTP inference server for pashu_convnext_tiny.pt
+├── db/
+│   └── schema.sql             # PostgreSQL DDL reference if migrating off JSON
+├── models/
+│   └── convnext_eval.json     # Held-out evaluation metrics (92.7% on 275 test photos)
+└── tests/
+    ├── unit/                  # Unit suites (security, store, validators, farmer-photo, evaluator)
+    └── e2e/                   # Tier 1–5 end-to-end suites (143 total tests)
+```
+
+---
+
+## API Routes Reference
+
+| Method & Path | Role / Auth | Description |
+| --- | --- | --- |
+| `GET /api/health` | Public | App mode (`live`/`demo`), configured providers, live APIs |
+| `POST /api/auth/register` | Public | Register Farmer or Vet (`pending`), normalizes Indian phone |
+| `POST /api/auth/login` | Public | Password (+ TOTP if enabled) sign-in |
+| `POST /api/auth/request-otp` / `verify-otp` | Public | OTP sign-in (fails closed `503` in `live` without SMS) |
+| `POST /api/auth/logout` | Any Auth | Revokes current session token |
+| `POST /api/admin/login` | Public | Admin email + password + TOTP MFA sign-in |
+| `GET /api/me` | Any Auth | Current authenticated user profile |
+| `GET/POST /api/animals` | Farmer | My Herd registry with Verhoeff-validated Pashu Aadhaar |
+| `POST /api/reports` | Farmer | Submit sick-animal case (triage + photo upload + climate context) |
+| `GET /api/reports` | Farmer / Verified Vet / Admin | Farmer's own reports or all reports for verified vets |
+| `PATCH /api/reports/:id` / `:id/assign` | Verified Vet / Admin | Update status, add treatment note, assign vet |
+| `POST /api/reports/phone-in` | Verified Vet / Admin | Log 1962 IVR phone-in case |
+| `GET /api/vets` | Any Auth | Verified vets sorted by Haversine `distanceKm` |
+| `GET/PATCH /api/vets/me/profile` | Vet | Update clinic info/GPS pin or resubmit rejected credentials |
+| `GET /api/weather/thi` | Any Auth | Live Open-Meteo weather, NRC THI & Agro-Climatic regime |
+| `GET /api/geo/search` & `/api/geo/reverse` | Any Auth | Server-side Nominatim geocoding proxy |
+| `GET /api/facilities/nearby` | Any Auth | Admin-verified clinics + live OSM Overpass clinics |
+| `GET /api/hotspots` & `GET /api/ai/forecast` | Verified Vet / Admin | 5 km DBSCAN outbreak clusters, EWMA & Rt |
+| `GET /api/dispatch/queue` & `POST /api/dispatch/optimize-route` | Verified Vet / Admin | Priority queue & 2-opt MVU route optimizer |
+| `POST /api/ai/triage-preview` | Any Auth | Real-time Bayesian triage preview before submit |
+| `POST /api/ai/voice-intake` | Any Auth | Multilingual symptom/species extraction |
+| `POST /api/ai/analyze-image` & `analyze-audio` | Any Auth | Photo format/vision check & WAV cough screener |
+| `POST /api/ai/climate-chat` | Farmer | Herd care guidance (Gemini/LLM or local weather rules) |
+| `GET/POST /api/ai/vet-copilot/:id` & `POST /api/ai/draft-alert` | Verified Vet / Admin | Clinical checklist & 4-language advisory drafts |
+| `GET /api/admin/vets`, `PATCH /api/admin/vets/:id/status` | Admin | Approve or reject vet credentials |
+| `GET /api/admin/users`, `PATCH .../disable\|reactivate` | Admin | Manage accounts & revoke sessions |
+| `GET/POST /api/admin/facilities` | Admin | Manage verified clinics |
+| `GET /api/admin/security-events`, `audit-log`, `export` | Admin | Telemetry & CSV exports (`reports`, `bharat_pashudhan`, `nadres`) |
+
+---
+
+## AI Photo Datasets & Model Weights (Not Uploaded to GitHub)
+
+Large dataset zips (`data/`) and the 106 MB trained PyTorch checkpoint (`models/pashu_convnext_tiny.pt`) are excluded in `.gitignore` because GitHub rejects files over 100 MB. Anyone downloading the repo can reproduce or host them easily:
+
+1. **Download the Open-Access Datasets (No Login Required):**
+   - **Lumpy Skin Images Dataset (Mendeley Data, CC BY 4.0):** https://data.mendeley.com/datasets/w36hpf86j2/1
+   - **FMD Cattle Dataset (Zenodo, CC BY 4.0):** https://zenodo.org/records/7779246
+   Unzip them into `data/photo-study/lsd/` and `data/photo-study/fmd/`.
+2. **Run the Zero-Shot `gemma3:4b` Baseline (via Ollama):**
+   ```bash
+   ollama pull gemma3:4b
+   node scripts/evaluate-photo-model.js data/photo-study/labels-sample.json gemma3:4b
+   ```
+3. **Train `convnext_tiny` (Mac MPS, NVIDIA CUDA, or Google Colab T4 GPU):**
+   ```bash
+   pip install torch torchvision timm pillow
+   EPOCHS=4 BATCH_SIZE=16 python3 -u scripts/train-photo-classifier.py
+   ```
+   *(Saves `models/pashu_convnext_tiny.pt` and `models/convnext_eval.json` — achieved **92.7%** on 275 held-out test images and **90.0%** vs. **63.3%** `gemma3:4b` on the 30-image benchmark.)*
+4. **Serve the Trained Model Locally:**
+   ```bash
+   python3 scripts/photo-classifier-server.py
+   ```
+   Then set `PHOTO_REVIEW_PROVIDER=convnext` and `PHOTO_CLASSIFIER_URL=http://127.0.0.1:8081` in `.env`. *(If sharing pre-trained `.pt` weights with teammates, host `pashu_convnext_tiny.pt` on Hugging Face Hub or GitHub Releases and place it at `models/pashu_convnext_tiny.pt`.)*
+
+---
+
+## Docker & Deployment
 
 ```bash
+# Build & run locally with persistent storage
 docker build -t pashu-mitra .
-docker run --rm -p 127.0.0.1:8080:8080 -v pashu-mitra-data:/app/data pashu-mitra
+docker run -p 8080:8080 --env-file .env -v pashu_data:/app/data pashu-mitra
+
+# Or with Docker Compose
+docker compose up -d
 ```
 
-Deploy the file-backed runtime as a single process with a persistent volume
-and HTTPS at the proxy. The JSON store writes atomically and keeps one local
-`.bak` for recovery. Configure independent backups for data and uploads as
-needed. `db/schema.sql` is a reference for a future Postgres migration.
+- **Hugging Face Spaces (Docker SDK):** Create a Space with SDK `Docker`, `app_port: 8080`, add secrets in Space Settings, and mount persistent `/data` with `DATA_DIR=/data` (use `APP_MODE=demo` only for sample previews).
 
-## Verify locally
+---
+
+## Verification & Test Suites
 
 ```bash
-npm test          # Unit and local HTTP tests
-npm run test:e2e # End-to-end API suites with temporary databases
-npm run verify   # Both suites
+npm test          # Unit tests (tests/unit/*.test.js)
+npm run test:e2e  # Tier 1–5 end-to-end suites (tests/e2e/tier*.test.js)
+npm run verify    # Full unit + E2E verification (143 tests)
 ```
 
-The suites start localhost servers. The live-context checks accept valid
-upstream data or an explicit unavailable response. An opt-in demo seed and
-all end-to-end fixtures use separate storage from regular live data.
-
-## Stitch app and local photo review
-
-Open [the Stitch app](http://localhost:8080/stitch) or its
-[administrator sign-in](http://localhost:8080/stitch/04.html). The root and admin URLs also open the Stitch interface. See
-[STITCH-REVIEW.md](./STITCH-REVIEW.md) for the page comparison and
-[CHECKLIST.md](./CHECKLIST.md) for verification status.
-
-Photo review is optional and uses a locally hosted Ollama vision model. Install
-Ollama, then pull the multimodal Gemma 3 model and point the app at the running
-service.
-
-```bash
-ollama pull gemma3:4b
-OLLAMA_VISION_URL=http://127.0.0.1:11434 npm run start:demo
-```
-
-With Docker Desktop use `OLLAMA_VISION_URL=http://host.docker.internal:11434`.
-Ollama must be reachable from the app container. Keep the endpoint private.
-Photo review uses a fixed set of visible observations and medicine-free
-instructions. Reports can still include photos if model review is unavailable.
-A veterinarian remains responsible for diagnosis and treatment. Start with
-vet-labeled evaluation photos from separate farms before considering training.
-Live mode keeps photo suggestions disabled by default. Set
-`ENABLE_LIVE_PHOTO_REVIEW=true` only after veterinary review and field validation.
-
-For clinic search, save the veterinarian's clinic pin and the farmer's farm
-pin, or use current GPS. The directory sorts by straight-line distance.
-Verified records with missing coordinates display “Distance unavailable.”
-Distance calculation requires no geocoding key.
-
-## Evaluate photo models before training or release
-
-Keep consented, de-identified, veterinarian-labeled photos with their manifest
-under the ignored `data/` directory. Group photos with a pseudonymous farm ID
-and keep each farm entirely within the training or held-out test split.
-The manifest is a JSON array of records in this format:
-
-```json
-[
-  {
-    "image": "images/001.jpg",
-    "farmGroup": "farm-a",
-    "split": "test",
-    "consented": true,
-    "expected": "no_clear_finding"
-  }
-]
-```
-
-Use one visible observation per image. Supported codes are `unclear`,
-`no_animal`, `visible_swelling`, `visible_wound`, `possible_bleeding`, and
-`no_clear_finding`. Start a local-only Ollama server on port 11434. Run the
-same held-out manifest for the baseline model and each locally installed
-candidate. The evaluator reports aggregate accuracy and errors by label,
-including unavailable responses. No images, file names, or farm IDs are
-included in the report.
-
-```bash
-node scripts/evaluate-photo-model.js data/photo-study/labels.json gemma3:4b
-node scripts/evaluate-photo-model.js data/photo-study/labels.json your-local-candidate
-```
-
-Compare missed bleeding and wounds, false findings on healthy photos, and
-unavailable responses before approving a candidate. Review ambiguous cases with
-a veterinarian. Use only the training split when fitting or tuning a model.
+*(On Windows PowerShell/CMD, run `node --test tests/unit/*.test.js tests/e2e/tier*.test.js` directly.)* Every test spawns an isolated temporary server and storage directory so live and demo databases remain untouched.

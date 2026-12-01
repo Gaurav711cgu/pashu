@@ -332,8 +332,9 @@ async function loadOutbreakForecast() {
   const token = Auth.token;
   const banner = document.getElementById('outbreak-banner');
   try {
-    const { clusters } = await api('/ai/forecast');
+    const forecast = await api('/ai/forecast');
     if (token !== Auth.token) return;
+    const clusters = forecast.clusters || forecast.clusterForecasts || [];
     topVetCluster = clusters.find(cluster => cluster.alertLevel === 'OUTBREAK_WARNING') || clusters[0];
     banner.hidden = !topVetCluster;
     if (!topVetCluster) return;
@@ -344,7 +345,10 @@ async function loadOutbreakForecast() {
     const weather = topVetCluster.weatherSource === 'Unavailable' ? t('vetWeatherUnavailable') : topVetCluster.weatherSource;
     const projection = topVetCluster.projectedReports14d == null ? '' : ` · ${t('vetProjectedReports')} ${topVetCluster.projectedReports14d}`;
     const anomaly = topVetCluster.anomalyZ == null ? '' : ` · ${t('vetReportingAnomaly')} ${topVetCluster.anomalyZ}`;
-    banner.textContent = `${t(warning ? 'vetOutbreakWarning' : 'vetOutbreakWatch')} · ${clusters.length} ${t('vetClusters')} · ${trend}${ratio}${anomaly}${projection} · ${weather}`;
+    const ring = topVetCluster.ringVaccinationKm ? ` · Ring ${topVetCluster.ringVaccinationKm} km` : '';
+    const prov = forecast.provenance?.engine || 'OutbreakForecaster';
+    banner.innerHTML = `<span>${escapeHtml(t(warning ? 'vetOutbreakWarning' : 'vetOutbreakWatch'))} · ${clusters.length} ${escapeHtml(t('vetClusters'))} · ${escapeHtml(trend)}${escapeHtml(ratio)}${escapeHtml(anomaly)}${escapeHtml(projection)}${escapeHtml(ring)} · ${escapeHtml(weather)} <span class="provenance-pill local">${escapeHtml(prov)}</span></span>
+      <button type="button" class="btn btn-ghost" onclick="openVetAlert()">${escapeHtml(t('vetDraftAdvisory'))}</button>`;
   } catch (error) {
     if (token !== Auth.token) return;
     topVetCluster = null;
@@ -454,9 +458,11 @@ function renderOfflineCasePlot(reports, mapElement = document.getElementById('ma
     minLng = Math.min(minLng, lng);
     maxLng = Math.max(maxLng, lng);
   }
-  mapElement.innerHTML = `<p class="vet-offline-label">${t('vetOfflineMap')}</p>
-    <svg viewBox="0 0 440 320" role="group" aria-label="${escapeHtml(t('vetOfflineMap'))}">
+  const unlocatedCount = reports.length - points.length;
+  mapElement.innerHTML = `<p class="vet-offline-label">${escapeHtml(t('vetOfflineMap'))} (${points.length} mapped${unlocatedCount ? `, ${unlocatedCount} unlocated` : ''})</p>
+    <svg class="offline-svg-map" viewBox="0 0 440 320" role="group" aria-label="${escapeHtml(t('vetOfflineMap'))}">
       <rect x="28" y="28" width="384" height="264" fill="none" stroke="var(--border)" />
+      <text x="28" y="18" font-size="10" fill="var(--ink-muted)">Lat ${minLat.toFixed(2)}–${maxLat.toFixed(2)} · Lng ${minLng.toFixed(2)}–${maxLng.toFixed(2)}</text>
       ${points.map(({ report, lat, lng }) => {
         const x = 28 + (maxLng === minLng ? 0.5 : (lng - minLng) / (maxLng - minLng)) * 384;
         const y = 292 - (maxLat === minLat ? 0.5 : (lat - minLat) / (maxLat - minLat)) * 264;
@@ -537,8 +543,7 @@ async function renderVetCase(report, focusId) {
     const matched = (item.matchedSymptoms || []).map(symptomLabel).join(', ');
     return `${disease} · ${t('vetTriageScore')} ${item.score}${matched ? ' · ' + matched : ''}`;
   });
-  const statusActions = { new: 'under_review', vet_assigned: 'visited', visited: 'resolved' };
-  const next = statusActions[report.status];
+  const statusFlow = ['under_review', 'vet_assigned', 'visited', 'resolved'].filter(s => s !== report.status);
   const canAssign = ['new', 'under_review', 'vet_assigned'].includes(report.status);
 
   openVetDialog('case', `${vetCloseButton()}
@@ -554,7 +559,9 @@ async function renderVetCase(report, focusId) {
       <div class="vet-actions">
         ${phone.ok ? `<a class="btn btn-ghost" href="tel:+91${phone.phone}">${t('call')} +91${phone.phone}</a>` : ''}
         ${vetDirections(report)}
-        ${next ? `<button class="btn btn-primary vet-case-action" id="vet-case-status" type="button">${escapeHtml(statusLabel(next))}</button>` : ''}
+      </div>
+      <div class="status-btn-group" role="group" aria-label="Update case status">
+        ${statusFlow.map((s, idx) => `<button class="btn ${idx === 0 ? 'btn-primary' : 'btn-ghost'} vet-case-action" data-next-status="${s}" ${idx === 0 ? 'id="vet-case-status"' : ''} type="button">${escapeHtml(statusLabel(s))}</button>`).join('')}
       </div>
       <p id="vet-case-error" class="vet-action-error" role="alert"></p>
       ${report.symptoms?.length ? `<p>${report.symptoms.map(item => escapeHtml(symptomLabel(item))).join(', ')}</p>` : ''}
@@ -568,7 +575,7 @@ async function renderVetCase(report, focusId) {
           <span class="muted">${[date, event.by].filter(Boolean).map(escapeHtml).join(' · ')}</span></li>`;
       }).join('')}</ol></section>
       ${canAssign ? `<section><h3>${t('vetDispatchOptions')}</h3><div id="vet-case-dispatch" class="stack" aria-live="polite">${t('loading')}</div></section>` : ''}
-      <section><h3>${t('vetClinicalSupport')}</h3><div id="vet-case-support" aria-live="polite">${t('loading')}</div></section>
+      <section><h3>${t('vetClinicalSupport')}</h3><div id="vet-case-support" class="copilot-drawer" aria-live="polite">${t('loading')}</div></section>
     </div>`);
   if (focusId) document.getElementById(focusId)?.focus();
 
@@ -598,8 +605,8 @@ async function renderVetCase(report, focusId) {
       }
     }
   };
-  document.getElementById('vet-case-status')?.addEventListener('click', () => {
-    change('', { status: next });
+  document.querySelectorAll('[data-next-status]').forEach(btn => {
+    btn.addEventListener('click', () => change('', { status: btn.dataset.nextStatus }));
   });
 
   if (photo) displayVetPhoto(photo, document.getElementById('vet-case-photo'));
@@ -635,9 +642,23 @@ async function renderVetCase(report, focusId) {
   try {
     const support = await api(`/ai/vet-copilot/${encodeURIComponent(id)}`);
     if (!vetModalIsOpen(modal)) return;
-    modal.innerHTML = `<p class="muted">${t('vetProtocolRules')}</p>
-      ${support.warnings?.length ? `<div class="vet-clinical-warnings"><strong>${t('vetSafetyNotes')}</strong>${vetList(support.warnings)}</div>` : ''}
-      ${support.actions?.length ? vetList(support.actions) : ''}`;
+    const steps = Array.isArray(support.checklist) ? support.checklist : (support.actions || support.steps || []);
+    const provLabel = support.provenance?.engine || support.provenance?.mode || t('vetProtocolRules');
+    const confText = Number.isFinite(support.confidence) ? ` · ${Math.round(support.confidence * 100)}%` : '';
+    const safetyCards = [
+      support.milkWithdrawal ? `<div class="safety-banner"><strong>${escapeHtml(t('vetMilkWithdrawal'))}</strong>${escapeHtml(support.milkWithdrawal)}</div>` : '',
+      support.meatWithdrawal ? `<div class="safety-banner"><strong>${escapeHtml(t('vetMeatWithdrawal'))}</strong>${escapeHtml(support.meatWithdrawal)}</div>` : '',
+      support.zoonoticPPE ? `<div class="safety-banner"><strong>${escapeHtml(t('vetZoonoticPPE'))}</strong>${escapeHtml(support.zoonoticPPE)}</div>` : '',
+      support.carcassDisposal ? `<div class="safety-banner"><strong>${escapeHtml(t('vetCarcassDisposal'))}</strong>${escapeHtml(support.carcassDisposal)}</div>` : '',
+    ].filter(Boolean).join('');
+    const climateSummary = support.climateContext
+      ? `<p class="muted">${escapeHtml(t('vetCaseClimateFit'))}: ${escapeHtml(support.climateContext.weatherSource || '')}${support.climateContext.thi != null ? ` · THI ${escapeHtml(String(support.climateContext.thi))}` : ''}${support.climateContext.caseClimateFit ? ` (${escapeHtml(support.climateContext.caseClimateFit)})` : ''}</p>`
+      : '';
+    modal.innerHTML = `<span class="provenance-pill local">${escapeHtml(provLabel)}${escapeHtml(confText)}</span>
+      ${climateSummary}
+      ${safetyCards}
+      ${support.warnings?.length ? `<div class="safety-banner"><strong>${escapeHtml(t('vetSafetyNotes'))}</strong>${vetList(support.warnings)}</div>` : ''}
+      ${steps.length ? vetList(steps) : ''}`;
   } catch (error) {
     if (vetModalIsOpen(modal)) modal.textContent = localizeClientError(error.message);
   }
@@ -687,7 +708,7 @@ function openVetNewCase() {
       </div>
       <div class="field"><label for="nc-village">${t('villageLabel')}</label><input id="nc-village" name="village" maxlength="100"></div>
       <div class="field"><label for="nc-district">${t('districtLabel')}</label><input id="nc-district" name="district" maxlength="100"></div>
-      <div class="field"><label for="nc-state">${t('vetState')}</label><input id="nc-state" name="state" maxlength="100" value="Odisha"></div>
+      <div class="field"><label for="nc-state">${t('vetState')}</label><input id="nc-state" name="state" maxlength="100" placeholder="${escapeHtml(t('vetState'))}"></div>
       <div id="nc-location"></div>
       <p class="vet-action-error" id="vet-phone-error" role="alert"></p>
       <button class="btn btn-primary" type="submit">${t('saveCase')}</button>
@@ -746,6 +767,7 @@ function openVetRoutePlanner() {
   const candidates = new Map(active.filter(report => vetCoordinates(report.lat, report.lng)).map(report => [report.id, report]));
   const unlocated = active.filter(report => !candidates.has(report.id));
   openVetDialog('route', `${vetCloseButton()}
+    <img class="badge-asset" src="/assets/badges/1962-mvu-badge.svg" alt="1962 MVU" onerror="this.hidden=true">
     <h2 id="vet-modal-title">${t('vetRoutePlanner')}</h2>
     ${unlocated.length ? `<details><summary>${t('vetUnlocatedStops')} (${unlocated.length})</summary>
       ${vetList(unlocated.map(report => `${animalLabel(report.animalType)} · ${vetPlace(report)}`))}</details>` : ''}

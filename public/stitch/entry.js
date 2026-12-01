@@ -31,14 +31,30 @@ function showEntryError(error) {
   reveal(errorBox, Boolean(error));
 }
 
+function normalizePhoneInput(raw) {
+  const cleaned = String(raw || '').trim().replace(/[\s-]+/g, '');
+  let local = cleaned;
+  if (cleaned.startsWith('+91')) local = cleaned.slice(3);
+  else if (cleaned.length === 12 && cleaned.startsWith('91')) local = cleaned.slice(2);
+  else if (cleaned.length === 11 && cleaned.startsWith('0')) local = cleaned.slice(1);
+  if (!/^[6-9]\d{9}$/.test(local)) {
+    throw new Error('Enter a valid 10-digit Indian mobile number (starting with 6–9).');
+  }
+  return local;
+}
+
 function run(button, action) {
   return async (event) => {
     event.preventDefault();
     if (button.dataset.busy) return;
     button.dataset.busy = 'true';
+    button.classList.add('opacity-70');
     showEntryError(null);
     try { await action(); } catch (error) { showEntryError(error); }
-    finally { delete button.dataset.busy; }
+    finally {
+      delete button.dataset.busy;
+      button.classList.remove('opacity-70');
+    }
   };
 }
 
@@ -91,6 +107,8 @@ if (stitchScreen === 1) {
   const form = el('#signin-form');
   const submit = form.querySelector('[type=submit]');
   const mobile = el('#mobile-number');
+  mobile.removeAttribute('pattern');
+  mobile.maxLength = 16;
   const otp = el('[href="#screen-03-sms-otp"]');
   const admin = document.createElement('a');
   admin.href = stitchURL(4);
@@ -110,8 +128,9 @@ if (stitchScreen === 1) {
   el('[href="#forgot-credentials"]')?.remove();
   el('#toggle-pwd-btn').onclick = () => togglePassword(el('#password'), el('#toggle-pwd-btn'));
   form.onsubmit = run(submit, async () => {
+    const phone = normalizePhoneInput(mobile.value);
     try {
-      login(await post('/auth/login', { phone: mobile.value.trim(), password: el('#password').value, totpCode: el('#entry-totp')?.value }));
+      login(await post('/auth/login', { phone, password: el('#password').value, totpCode: el('#entry-totp')?.value }));
     } catch (error) {
       if (error.details?.mfaRequired) showAuthenticator(submit);
       throw error;
@@ -122,8 +141,7 @@ if (stitchScreen === 1) {
     if (!health.demoOtpAvailable && !health.smsConfigured) reveal(otp, false);
   }).catch(() => {});
   otp.onclick = run(otp, async () => {
-    if (!mobile.reportValidity()) return;
-    const phone = mobile.value.trim();
+    const phone = normalizePhoneInput(mobile.value);
     const data = await post('/auth/request-otp', { phone, intent: 'sign_in' });
     sessionStorage.setItem(otpKey, JSON.stringify({ phone, code: data.demoOtp, sentAt: Date.now() }));
     go(3);
@@ -131,13 +149,18 @@ if (stitchScreen === 1) {
 }
 
 function togglePassword(input, button) {
-  input.type = input.type === 'password' ? 'text' : 'password';
-  button.setAttribute('aria-pressed', String(input.type === 'text'));
-  button.setAttribute('aria-label', input.type === 'text' ? 'Hide password' : 'Show password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  button.setAttribute('aria-pressed', String(show));
+  button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  const icon = button.querySelector('.material-symbols-outlined');
+  if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
 }
 
 if (stitchScreen === 2) {
   const form = el('#create-account-form');
+  const regMobile = el('#mobile');
+  if (regMobile) { regMobile.removeAttribute('pattern'); regMobile.maxLength = 16; }
   for (const [selector,key] of [
     ['main h1','createAccount'], ['label[for=fullname]','fullName'], ['label[for=mobile]','mobileNumber'],
     ['label[for=password]','password'], ['#btn-text','createAccount'],
@@ -173,9 +196,11 @@ if (stitchScreen === 2) {
     button.onclick = () => togglePassword(button.previousElementSibling, button);
   });
   form.onsubmit = run(el('#submit-btn'), async () => {
+    const phone = normalizePhoneInput(value('#mobile'));
+    if (el('#password').value.length < 8) throw new Error('Password must be at least 8 characters.');
     if (el('#password').value !== el('#confirm-password').value) throw new Error('Passwords must match.');
     login(await post('/auth/register', {
-      name: value('#fullname'), phone: value('#mobile'), password: el('#password').value, role,
+      name: value('#fullname'), phone, password: el('#password').value, role,
       ...(role === 'vet' ? { licenseNumber: value('#vet-reg-no') } : {}),
       ...(typeof registrationCoordinates === 'function' ? registrationCoordinates(form) : {}),
     }));
@@ -284,5 +309,10 @@ if (stitchScreen === 4) {
   submit.onclick = run(submit, () => authenticate());
   verify.onclick = run(verify, () => authenticate(digits()));
   firstPane.addEventListener('keydown', (event) => { if (event.key === 'Enter') submit.click(); });
+  const backToApp = document.createElement('a');
+  backToApp.href = stitchURL(1);
+  backToApp.className = 'block text-center underline mt-4 text-sm text-on-surface-variant';
+  backToApp.textContent = '← Farmer / Veterinarian sign in';
+  el('main').append(backToApp);
   if (StitchAdmin.token) stitchAdminApi('/me').then(({ user }) => { if (user.role === 'admin') go(29); }).catch(() => {});
 }

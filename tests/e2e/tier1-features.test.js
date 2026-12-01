@@ -7,11 +7,14 @@ const { describe, it, before, after } = require('node:test');
 
 const {
   REPO_ROOT,
+  PUBLIC_DIR,
   startIsolatedServer,
   httpJson,
   httpRaw,
   generateTotp,
   createSyntheticPngBase64,
+  createSyntheticJpegBase64,
+  createSyntheticWebpBase64,
   createSyntheticWavBase64,
   decodeDataUrl,
   probeLiveOrUnavailable,
@@ -191,6 +194,51 @@ describe('Tier 1 — Area 1: Auth, Metadata & Phone Validation', () => {
       await demoSrv.stop();
     }
   });
+
+  it('T1-A7: Farmer & Vet TOTP MFA setup and login enforcement', async () => {
+    const fReg = await httpJson(srv.baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'MFA Farmer', phone: '9861100071', password: 'MfaPassword@1', role: 'farmer', enableTotp: true },
+    });
+    assert.equal(fReg.status, 201, fReg.text);
+    assert.ok(fReg.body.totpSecret && fReg.body.totpSecret.length >= 16, 'Expected totpSecret on enableTotp: true');
+    assert.match(String(fReg.body.otpauthUri || ''), /^otpauth:\/\/totp\//, 'Expected otpauthUri');
+
+    const missingCode = await httpJson(srv.baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { phone: '9861100071', password: 'MfaPassword@1' },
+    });
+    assert.equal(missingCode.status, 401, `Expected 401 mfaRequired without TOTP, got ${missingCode.status}`);
+    assert.equal(missingCode.body.mfaRequired, true);
+
+    const validFarmer = await httpJson(srv.baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { phone: '9861100071', password: 'MfaPassword@1', totpCode: generateTotp(fReg.body.totpSecret) },
+    });
+    assert.equal(validFarmer.status, 200, `Farmer TOTP login failed: ${validFarmer.text}`);
+    assert.ok(validFarmer.body.token);
+
+    const vReg = await httpJson(srv.baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Dr. MFA Vet', phone: '9861100072', password: 'VetMfaPassword@1', role: 'vet', enableTotp: true },
+    });
+    assert.equal(vReg.status, 201, vReg.text);
+    assert.ok(vReg.body.totpSecret && vReg.body.otpauthUri);
+
+    const vetMissing = await httpJson(srv.baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { phone: '9861100072', password: 'VetMfaPassword@1' },
+    });
+    assert.equal(vetMissing.status, 401);
+    assert.equal(vetMissing.body.mfaRequired, true);
+
+    const vetOk = await httpJson(srv.baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { phone: '9861100072', password: 'VetMfaPassword@1', totpCode: generateTotp(vReg.body.totpSecret) },
+    });
+    assert.equal(vetOk.status, 200, vetOk.text);
+    assert.ok(vetOk.body.token);
+  });
   });
 });
 
@@ -247,6 +295,7 @@ describe('Tier 1 — Area 2: Farmer Reporting, Species-Aware Triage & Pashu Aadh
       if (c.animalType === 'poultry') {
         const predStr = JSON.stringify(rep.aiTriage || rep.diseasePrediction).toLowerCase();
         assert.equal(/foot\s*&?\s*mouth|fmd|mastitis/.test(predStr), false, `Poultry must NOT predict bovine FMD/Mastitis: ${predStr}`);
+        assert.match(predStr, /hpai|avian|newcastle|respiratory|coccidiosis|poultry/i, `Poultry prediction must use avian/poultry domain terms: ${predStr}`);
       }
     }
   });
@@ -703,7 +752,39 @@ describe('Tier 1 — Area 3: Vet Surveillance, RBAC, Outbreak & MVU Workflow', (
 
     const farmerAlerts = await httpJson(srv.baseUrl, '/api/alerts', { token: farmer.token });
     assert.equal(farmerAlerts.status, 200);
-    assert.ok(farmerAlerts.body.alerts.some((a) => a.id === publish.body.alert.id));
+    const savedAlert = farmerAlerts.body.alerts.find((a) => a.id === publish.body.alert.id);
+    assert.ok(savedAlert, 'Published alert must appear in GET /api/alerts');
+    for (const lang of ['en', 'hi', 'or', 'mr']) {
+      assert.ok(savedAlert.title_i18n && savedAlert.title_i18n[lang], `Saved alert missing title_i18n.${lang}`);
+      assert.ok(savedAlert.precautions_i18n && Array.isArray(savedAlert.precautions_i18n[lang]) && savedAlert.precautions_i18n[lang].length > 0, `Saved alert missing precautions_i18n.${lang}`);
+      assert.ok(savedAlert.avoid_i18n && Array.isArray(savedAlert.avoid_i18n[lang]) && savedAlert.avoid_i18n[lang].length > 0, `Saved alert missing avoid_i18n.${lang}`);
+    }
+  });
+
+  it('T1-C9: GET /api/dispatch/queue includes under_review and excludes resolved', async () => {
+    const repReview = await httpJson(srv.baseUrl, '/api/reports', {
+      method: 'POST',
+      token: farmer.token,
+      body: { animalType: 'cow', symptoms: ['fever'], duration: 'today', lat: 20.24, lng: 85.82 },
+    });
+    assert.equal(repReview.status, 201);
+    const repResolved = await httpJson(srv.baseUrl, '/api/reports', {
+      method: 'POST',
+      token: farmer.token,
+      body: { animalType: 'goat', symptoms: ['diarrhea'], duration: 'today', lat: 20.25, lng: 85.83 },
+    });
+    assert.equal(repResolved.status, 201);
+
+    const reviewId = repReview.body.report.id;
+    const resolvedId = repResolved.body.report.id;
+    assert.equal((await httpJson(srv.baseUrl, `/api/reports/${reviewId}`, { method: 'PATCH', token: verifiedVet.token, body: { status: 'under_review' } })).status, 200);
+    assert.equal((await httpJson(srv.baseUrl, `/api/reports/${resolvedId}`, { method: 'PATCH', token: verifiedVet.token, body: { status: 'resolved' } })).status, 200);
+
+    const queue = await httpJson(srv.baseUrl, '/api/dispatch/queue', { token: verifiedVet.token });
+    assert.equal(queue.status, 200, queue.text);
+    const ids = queue.body.queue.map((q) => q.reportId || q.id);
+    assert.equal(ids.includes(reviewId), true, 'Dispatch queue must include under_review reports');
+    assert.equal(ids.includes(resolvedId), false, 'Dispatch queue must exclude resolved reports');
   });
 });
 
@@ -788,6 +869,15 @@ describe('Tier 1 — Area 4: Live Keyless Context & AI Endpoints', () => {
   });
 
   it('T1-D5: Bioacoustic WAV screener (/api/ai/analyze-audio) impulsive bursts vs baseline', async () => {
+    const baselineWav = createSyntheticWavBase64({ bursts: 0, durationSec: 1.2, sampleRate: 16000 });
+    const baseline = await httpJson(srv.baseUrl, '/api/ai/analyze-audio', {
+      method: 'POST',
+      token: farmer.token,
+      body: { audioData: baselineWav, animalType: 'goat' },
+    });
+    assert.equal(baseline.status, 200, baseline.text);
+    assert.equal(baseline.body.qualityOk, true);
+
     const coughWav = createSyntheticWavBase64({ bursts: 3, durationSec: 1.2, sampleRate: 16000 });
     const res = await httpJson(srv.baseUrl, '/api/ai/analyze-audio', {
       method: 'POST',
@@ -797,6 +887,7 @@ describe('Tier 1 — Area 4: Live Keyless Context & AI Endpoints', () => {
     assert.equal(res.status, 200, res.text);
     assert.equal(res.body.qualityOk, true);
     assert.ok(res.body.burstCount >= 2, `Expected burstCount >= 2, got ${res.body.burstCount}`);
+    assert.ok(baseline.body.burstCount < res.body.burstCount, `Expected quiet baseline burstCount (${baseline.body.burstCount}) < cough burstCount (${res.body.burstCount})`);
     const features = res.body.features || res.body;
     for (const k of ['rmsDb', 'crestFactor', 'zcr', 'spectralCentroidHz', 'spectralFlatness']) {
       assert.equal(typeof features[k], 'number', `Missing numeric DSP feature ${k}`);
@@ -833,8 +924,8 @@ describe('Tier 1 — Area 4: Live Keyless Context & AI Endpoints', () => {
     assert.ok(preview.body.climateContext.provenance, 'Expected climateContext.provenance');
   });
 
-  it('T1-D7: Live Nominatim Geocoding Proxy (/api/geo/search & /api/geo/reverse)', { timeout: 20000 }, async () => {
-    const search = await httpJson(srv.baseUrl, '/api/geo/search?q=Bhubaneswar,Odisha', { token: farmer.token, timeoutMs: 15000 });
+  it('T1-D7: Live Nominatim Geocoding Proxy (/api/geo/search & /api/geo/reverse)', { timeout: 35000 }, async () => {
+    const search = await httpJson(srv.baseUrl, '/api/geo/search?q=Bhubaneswar,Odisha', { token: farmer.token, timeoutMs: 12000 });
     await probeLiveOrUnavailable(search, (res) => {
       assert.equal(res.body.ok, true);
       assert.equal(res.body.source, 'nominatim_live');
@@ -843,7 +934,7 @@ describe('Tier 1 — Area 4: Live Keyless Context & AI Endpoints', () => {
       assert.ok(first.lat >= 6 && first.lat <= 38 && first.lng >= 68 && first.lng <= 98, 'Coords must fall in India bounds');
     });
 
-    const rev = await httpJson(srv.baseUrl, '/api/geo/reverse?lat=20.2961&lng=85.8245', { token: farmer.token, timeoutMs: 15000 });
+    const rev = await httpJson(srv.baseUrl, '/api/geo/reverse?lat=20.2961&lng=85.8245', { token: farmer.token, timeoutMs: 12000 });
     await probeLiveOrUnavailable(rev, (res) => {
       assert.equal(res.body.ok, true);
       assert.equal(res.body.source, 'nominatim_live');
@@ -897,6 +988,78 @@ describe('Tier 1 — Area 4: Live Keyless Context & AI Endpoints', () => {
     } else {
       assert.ok(typeof nearby.body.osmError === 'string' && nearby.body.osmError.length > 0, 'Expected explicit osmError when osmLiveCount === 0');
     }
+  });
+
+  it('T1-D10: Validate-tag Verhoeff, WebP/JPEG image screening & Odia/Marathi/Romanized voice-intake', async () => {
+    const tag = generateVerhoeffTag('52918473625');
+    const tagRes = await httpJson(srv.baseUrl, '/api/ai/validate-tag', {
+      method: 'POST',
+      token: farmer.token,
+      body: { tag },
+    });
+    assert.equal(tagRes.status, 200, tagRes.text);
+    assert.equal(tagRes.body.valid, true);
+
+    for (const [label, payload] of [
+      ['webp', createSyntheticWebpBase64()],
+      ['jpeg', createSyntheticJpegBase64()],
+    ]) {
+      const imgRes = await httpJson(srv.baseUrl, '/api/ai/analyze-image', {
+        method: 'POST',
+        token: farmer.token,
+        body: { photoData: payload, animalType: 'cow', symptoms: ['skin_lumps'] },
+      });
+      assert.equal(imgRes.status, 200, `analyze-image failed for ${label}: ${imgRes.text}`);
+      assert.equal(imgRes.body.qualityOk, true, `Expected qualityOk: true for ${label}`);
+      assert.ok(imgRes.body.provenance && imgRes.body.provenance.disclaimer, `Expected disclaimer for ${label}`);
+    }
+
+    const cases = [
+      { text: 'ମୋ ଗାଈକୁ ଜ୍ୱର ହୋଇଛି', language: 'or', expectedAnimal: 'cow', expectedSymptoms: ['fever'] },
+      { text: 'माझ्या म्हशीला ताप आहे', language: 'mr', expectedAnimal: 'buffalo', expectedSymptoms: ['fever'] },
+      { text: 'meri bakri ko bukhar aur dast hai', language: 'hi', expectedAnimal: 'goat', expectedSymptoms: ['fever', 'diarrhea'] },
+    ];
+    for (const c of cases) {
+      const vRes = await httpJson(srv.baseUrl, '/api/ai/voice-intake', {
+        method: 'POST',
+        token: farmer.token,
+        body: { text: c.text, language: c.language },
+      });
+      assert.equal(vRes.status, 200, vRes.text);
+      assert.equal(vRes.body.intent, 'report_sick_animal', `Expected report_sick_animal for "${c.text}"`);
+      assert.equal(vRes.body.animalType, c.expectedAnimal, `Expected ${c.expectedAnimal} for "${c.text}"`);
+      for (const sym of c.expectedSymptoms) {
+        assert.ok(vRes.body.symptoms.includes(sym), `Expected symptom ${sym} in ${JSON.stringify(vRes.body.symptoms)} for "${c.text}"`);
+      }
+    }
+  });
+
+  it('T1-D11: Climate-chat illness red-flag detection & verified vet /api/stats', async () => {
+    const redFlag = await httpJson(srv.baseUrl, '/api/ai/climate-chat', {
+      method: 'POST',
+      token: farmer.token,
+      body: { message: 'my cow has fever and bleeding today', animalType: 'cow', language: 'en' },
+    });
+    assert.equal(redFlag.status, 200, redFlag.text);
+    assert.equal(redFlag.body.illnessDetected, true, `Expected illnessDetected: true, got ${redFlag.text}`);
+    assert.ok(redFlag.body.provenance && redFlag.body.provenance.disclaimer);
+
+    const vet = await registerAndLoginVet(srv.baseUrl, { phone: '9861400099', name: 'Dr. Stats Vet' });
+    const vets = await httpJson(srv.baseUrl, '/api/admin/vets', { token: adminToken });
+    await verifyVetViaAdmin(srv.baseUrl, adminToken, getVetIdForUser(vets.body.vets, vet.user), 'verified');
+
+    await httpJson(srv.baseUrl, '/api/reports', {
+      method: 'POST',
+      token: farmer.token,
+      body: { animalType: 'cow', symptoms: ['died', 'bleeding'], duration: 'today' },
+    });
+
+    const stats = await httpJson(srv.baseUrl, '/api/stats', { token: vet.token });
+    assert.equal(stats.status, 200, stats.text);
+    for (const k of ['total', 'critical', 'high', 'moderate', 'low']) {
+      assert.equal(typeof stats.body[k], 'number', `Expected numeric ${k} in /api/stats`);
+    }
+    assert.ok(stats.body.total >= 1 && stats.body.critical >= 1);
   });
 });
 
@@ -1049,5 +1212,90 @@ describe('Tier 1 — Area 5: Admin Console, Media & Exports', () => {
     const acao = health.headers.get('access-control-allow-origin') || '';
     assert.notEqual(acao, '*', 'CORS must not return wildcard *');
     assert.notEqual(acao, 'https://evil.example', 'CORS must not reflect untrusted Origin');
+  });
+
+  it('T1-E7: Admin report detail/assign, facilities list, vet reject+resubmit & vets CSV export', async () => {
+    const reportsRes = await httpJson(srv.baseUrl, '/api/reports', { token: adminToken });
+    assert.equal(reportsRes.status, 200);
+    const reportId = reportsRes.body.reports[0].id;
+
+    const detail = await httpJson(srv.baseUrl, `/api/admin/reports/${reportId}`, { token: adminToken });
+    assert.equal(detail.status, 200, detail.text);
+    assert.equal(detail.body.report.id, reportId);
+
+    const facs = await httpJson(srv.baseUrl, '/api/admin/facilities', { token: adminToken });
+    assert.equal(facs.status, 200, facs.text);
+    assert.ok(Array.isArray(facs.body.facilities) && facs.body.facilities.length >= 1);
+
+    const vetsList = await httpJson(srv.baseUrl, '/api/admin/vets', { token: adminToken });
+    const verifiedVet = vetsList.body.vets.find((v) => v.verificationStatus === 'verified');
+    assert.ok(verifiedVet, 'Expected a verified vet');
+
+    const assigned = await httpJson(srv.baseUrl, `/api/reports/${reportId}/assign`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { vetId: verifiedVet.id },
+    });
+    assert.equal(assigned.status, 200, assigned.text);
+    assert.equal(assigned.body.report.assignedVetId, verifiedVet.id);
+    assert.equal(assigned.body.report.status, 'vet_assigned');
+
+    const rejVet = await registerAndLoginVet(srv.baseUrl, { phone: '9861500088', name: 'Dr. Resubmit' });
+    const allVets = await httpJson(srv.baseUrl, '/api/admin/vets', { token: adminToken });
+    const rejVetId = getVetIdForUser(allVets.body.vets, rejVet.user);
+
+    const rejectRes = await httpJson(srv.baseUrl, `/api/admin/vets/${rejVetId}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'rejected', reason: 'License scan unclear' },
+    });
+    assert.equal(rejectRes.status, 200, rejectRes.text);
+    assert.equal(rejectRes.body.vet.verificationStatus, 'rejected');
+
+    const auditAfterReject = await httpJson(srv.baseUrl, '/api/admin/audit-log', { token: adminToken });
+    assert.ok(auditAfterReject.body.auditLog.some((e) => e.action === 'vet_rejected' && e.targetId === rejVetId));
+
+    const resubmit = await httpJson(srv.baseUrl, '/api/vets/me/profile', {
+      method: 'PATCH',
+      token: rejVet.token,
+      body: { qualification: 'BVSc & AH', licenseNumber: 'OSVC-8888', resubmit: true },
+    });
+    assert.equal(resubmit.status, 200, resubmit.text);
+    assert.equal(resubmit.body.vet.verificationStatus, 'pending');
+
+    await verifyVetViaAdmin(srv.baseUrl, adminToken, rejVetId, 'verified');
+
+    const vetsCsv = await httpRaw(srv.baseUrl, '/api/admin/export?type=vets', { token: adminToken });
+    assert.equal(vetsCsv.status, 200, vetsCsv.text);
+    assert.match(vetsCsv.text, /licenseNumber/i);
+    assert.match(vetsCsv.text, /OSVC-8888/);
+  });
+
+  it('T1-E8: Frontend HTML shell contract (GET / & /admin, views, 7 admin tabs, no viewport lock or slop)', async () => {
+    const homeRes = await httpRaw(srv.baseUrl, '/');
+    assert.equal(homeRes.status, 200);
+    assert.match(homeRes.headers.get('content-type') || '', /text\/html/i);
+    assert.doesNotMatch(homeRes.text, /maximum-scale=1/i);
+    assert.doesNotMatch(homeRes.text, /🤖|✨/);
+
+    const adminRes = await httpRaw(srv.baseUrl, '/admin');
+    assert.equal(adminRes.status, 200);
+    assert.match(adminRes.headers.get('content-type') || '', /text\/html/i);
+    assert.doesNotMatch(adminRes.text, /maximum-scale=1/i);
+    assert.doesNotMatch(adminRes.text, /🤖|✨/);
+
+    const indexHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+    assert.doesNotMatch(indexHtml, /maximum-scale=1/i);
+    assert.doesNotMatch(indexHtml, /🤖|✨/);
+    for (const viewId of ['view-auth', 'view-farmer', 'view-vet-pending', 'view-vet', 'farmer-page-home', 'farmer-page-herd']) {
+      assert.match(indexHtml, new RegExp(`id="${viewId}"`), `index.html missing #${viewId}`);
+    }
+
+    const adminHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8');
+    assert.doesNotMatch(adminHtml, /maximum-scale=1/i);
+    assert.doesNotMatch(adminHtml, /🤖|✨/);
+    for (const tabId of ['tab-overview', 'tab-vets', 'tab-users', 'tab-reports', 'tab-facilities', 'tab-audit', 'tab-security']) {
+      assert.match(adminHtml, new RegExp(`id="${tabId}"`), `admin.html missing #${tabId}`);
+    }
   });
 });

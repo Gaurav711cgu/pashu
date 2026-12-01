@@ -99,7 +99,7 @@
   .vet-workspace-bar h1 { font-size: 26px; }
   .vet-pane-switch { display: flex; margin: 12px 14px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .vet-pane-switch button { flex: 1; border: 0; color: var(--ink); background: var(--surface); min-height: 44px; font-weight: 700; }
-  .vet-pane-switch button[aria-pressed="true"] { background: var(--indigo-900); color: white; }
+  .vet-pane-switch button[aria-pressed="true"] { background: var(--header-bg, #1b2559); color: white; }
   #view-vet .vet-shell[data-pane="queue"] .vet-map-wrap,
   #view-vet .vet-shell[data-pane="map"] .vet-sidebar { display: none; }
   #view-vet .vet-map-wrap { height: max(380px, 64dvh); margin: 10px 14px; border: 1px solid var(--border); }

@@ -30,6 +30,7 @@
 <body>
 
 <div id="app">
+  <div id="sandbox-banner" class="sandbox-banner" role="status" data-i18n="sandboxBanner" hidden>Sandbox / Demo Data — synthetic records only</div>
 
   <!-- Farmer and veterinarian account entry -->
   <section id="view-auth" class="view active">
@@ -63,7 +64,7 @@
             </select>
           </div>
           <div class="field" id="auth-name-field" hidden><label for="input-name" data-i18n="fullName">Full Name</label><input id="input-name" type="text" autocomplete="name" minlength="2" maxlength="120"></div>
-          <div class="field"><label for="input-phone" data-i18n="mobileNumber">Mobile Number</label><div class="auth-phone"><span aria-hidden="true">+91</span><input id="input-phone" type="tel" autocomplete="username" maxlength="24" inputmode="tel" placeholder="98765 43210" required></div></div>
+          <div class="field"><label for="input-phone" data-i18n="mobileNumber">Mobile Number</label><div class="auth-phone"><span aria-hidden="true">+91</span><input id="input-phone" type="tel" autocomplete="username" maxlength="18" inputmode="tel" placeholder="98765 43210" required></div></div>
           <div class="field" id="auth-password-field">
             <label for="input-password" data-i18n="password">Password</label>
             <div class="password-entry"><input id="input-password" type="password" autocomplete="current-password" maxlength="128" required>
@@ -158,6 +159,9 @@
             <h2 id="farmer-care-title" data-i18n="farmerCareTools">Herd care</h2>
             <div class="farmer-link-list">
               <button type="button" onclick="openClimateAI()"><span data-i18n="tileClimateAI">Weather &amp; Herd Care Guide</span><span aria-hidden="true">›</span></button>
+              <button type="button" onclick="openMyReports()"><span data-i18n="tileMyReports">My Cases</span><span aria-hidden="true">›</span></button>
+              <button type="button" onclick="openFindVet()"><span data-i18n="tileFindVet">Find Veterinarian</span><span aria-hidden="true">›</span></button>
+              <button type="button" onclick="openMyHerd()"><span data-i18n="myHerdTitle">My Herd</span><span aria-hidden="true">›</span></button>
               <button type="button" onclick="openAlerts()"><span data-i18n="tileAlerts">Disease Alerts</span><span aria-hidden="true">›</span></button>
               <button type="button" onclick="openMedicineInfo()"><span data-i18n="tileMedicine">Medicine Info</span><span aria-hidden="true">›</span></button>
             </div>
@@ -166,7 +170,7 @@
         </div>
       </div>
 
-      <!-- CLIMATE CARE AI CHAT -->
+      <!-- WEATHER AND HERD CARE GUIDE -->
       <div id="farmer-page-climate" style="display:none">
         <div class="nav-back"><button onclick="backToHome()" aria-label="Back">←</button><span class="title" data-i18n="climateAiTitle">Weather &amp; Herd Care Guide</span></div>
         <div class="section-pad farmer-climate-content">
@@ -313,6 +317,7 @@
         <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="emergencyTitle">Emergency Help</span></div>
         <div class="section-pad stack">
           <div class="card" style="border-color:var(--risk-critical)">
+            <img class="badge-asset" src="/assets/badges/1962-mvu-badge.svg" alt="1962 MVU Helpline" onerror="this.hidden=true">
             <b data-i18n="emergencyHelpline">📞 Veterinary Emergency Helpline</b>
             <p class="muted" data-i18n="farmerHelplineNumber">Veterinary helpline · 1962</p>
             <a class="btn btn-danger btn-block" data-i18n="callNow" href="tel:1962">Call 1962 Now</a>
@@ -336,6 +341,7 @@
       <div id="farmer-page-herd" class="farmer-subpage" style="display:none">
         <div class="nav-back"><button onclick="backToHome()">←</button><span class="title" data-i18n="myHerdTitle">My Herd</span></div>
         <div class="section-pad stack">
+          <img class="badge-asset" src="/assets/badges/bharat-pashudhan-badge.svg" alt="Bharat Pashudhan Pashu Aadhaar" onerror="this.hidden=true">
           <button class="btn btn-primary" type="button" onclick="openAddAnimal()" data-i18n="addAnimal">Add an animal</button>
           <div class="stack" id="herd-list"></div>
         </div>

@@ -91,9 +91,9 @@
       const utterance = new SpeechSynthesisUtterance(String(text).replace(/\s+/g, ' ').trim());
       utterance.lang = getSpeechLanguage();
       const voices = window.speechSynthesis.getVoices();
-      if (utterance.lang === 'or-IN' && voices.length && !voices.some(voice => /^or(?:-|$)/i.test(voice.lang))) {
+      if (utterance.lang === 'or-IN' && !voices.some(voice => /^or(?:-|$)/i.test(voice.lang))) {
         utterance.lang = 'hi-IN';
-        toast(t('odiaVoiceFallback'));
+        if (typeof toast === 'function' && typeof t === 'function') toast(t('odiaVoiceFallback'));
       }
       utterance.rate = 0.9;
       utterance.pitch = 1;
@@ -173,7 +173,9 @@
     dockIntakeBtn.type = 'button';
     dockIntakeBtn.className = 'pm-dock-btn pm-dock-intake';
     dockIntakeBtn.textContent = '🎙️';
-    dockIntakeBtn.addEventListener('click', openVoiceIntake);
+    dockIntakeBtn.addEventListener('click', function () {
+      if (typeof openVoiceIntake === 'function') openVoiceIntake();
+    });
 
     dock.appendChild(dockReadBtn);
     dock.appendChild(dockIntakeBtn);

@@ -20,7 +20,7 @@
 }
 
 .admin-page #admin-view-dash .admin-brand img {
-  background: var(--indigo-900);
+  background: var(--header-bg, #1b2559);
   border-radius: 7px;
   padding: 3px;
 }

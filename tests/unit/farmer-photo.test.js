@@ -28,3 +28,37 @@ test('rejects arbitrary model output, blocked responses and provider failures', 
   assert.equal((await reviewPhoto(photo, { baseURL: '', request: () => { called = true; } })).status, 'unavailable');
   assert.equal(called, false);
 });
+
+test('supports convnext classifier backend with allowlisted observations', async () => {
+  const result = await reviewPhoto(photo, {
+    provider: 'convnext',
+    classifierURL: 'http://127.0.0.1:8081',
+    request: async (url, options) => {
+      assert.equal(url.pathname, '/predict');
+      assert.equal(JSON.parse(options.body).image, photo.buffer.toString('base64'));
+      return { ok: true, json: async () => ({ observation: 'visible_wound', confidence: 0.94 }) };
+    },
+  });
+  assert.equal(result.status, 'reviewed');
+  assert.equal(result.model, 'convnext_tiny');
+  assert.equal(result.observationCode, 'visible_wound');
+  assert.equal(result.confidence, 0.94);
+  assert.match(result.care, /Contact a veterinarian/);
+
+  const bad = await reviewPhoto(photo, {
+    provider: 'convnext',
+    classifierURL: 'http://127.0.0.1:8081',
+    request: async () => ({ ok: true, json: async () => ({ observation: 'not_allowed' }) }),
+  });
+  assert.equal(bad.status, 'unavailable');
+
+  const unclear = await reviewPhoto(photo, {
+    provider: 'convnext',
+    classifierURL: 'http://127.0.0.1:8081',
+    request: async () => ({ ok: true, json: async () => ({ observation: 'unclear', rawObservation: 'no_clear_finding', confidence: 0.42 }) }),
+  });
+  assert.equal(unclear.status, 'reviewed');
+  assert.equal(unclear.observationCode, 'unclear');
+  assert.match(unclear.observation, /unclear/i);
+  assert.match(unclear.care, /well-lit photo/i);
+});

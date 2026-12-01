@@ -121,8 +121,8 @@ const I18N = {
     "feed_avoid2": "Sudden feed changes",
     "feed_avoid3": "Plastic waste near feeding area",
     "feed_avoid4": "Overfeeding grain suddenly",
-    "tileClimateAI": "Ask Climate Care AI",
-    "climateAiTitle": "Climate Care AI",
+    "tileClimateAI": "Weather & Herd Care Guide",
+    "climateAiTitle": "Weather & Herd Care Guide",
     "climateDisclaimer": "🌦️ General seasonal care guidance — not a medical diagnosis. For any sign of illness, contact a veterinarian.",
     "climateAskPlaceholder": "Ask about heat, rain, or cold care…",
     "send": "Send",
@@ -130,8 +130,8 @@ const I18N = {
     "season_summer": "Summer",
     "season_monsoon": "Monsoon",
     "season_winter": "Winter",
-    "aiSourceAi": "AI answer",
-    "aiSourceRule": "General tips (demo mode)",
+    "aiSourceAi": "External language model",
+    "aiSourceRule": "Local weather rules",
     "emergencyHelpline": "📞 Veterinary Emergency Helpline",
     "tollFree": "Toll-free: 1962 (Government Livestock Helpline)",
     "callNow": "Call 1962 Now",
@@ -390,8 +390,8 @@ const I18N = {
     "feed_avoid2": "अचानक आहार बदलना",
     "feed_avoid3": "चारे की जगह के पास प्लास्टिक कचरा",
     "feed_avoid4": "अचानक अधिक अनाज खिलाना",
-    "tileClimateAI": "जलवायु देखभाल AI से पूछें",
-    "climateAiTitle": "जलवायु देखभाल AI",
+    "tileClimateAI": "मौसम और पशु देखभाल गाइड",
+    "climateAiTitle": "मौसम और पशु देखभाल गाइड",
     "climateDisclaimer": "🌦️ सामान्य मौसमी देखभाल जानकारी — यह चिकित्सा निदान नहीं है। बीमारी के किसी भी लक्षण के लिए पशु चिकित्सक से संपर्क करें।",
     "climateAskPlaceholder": "गर्मी, बारिश या ठंड की देखभाल के बारे में पूछें…",
     "send": "भेजें",
@@ -399,8 +399,8 @@ const I18N = {
     "season_summer": "गर्मी",
     "season_monsoon": "मानसून",
     "season_winter": "सर्दी",
-    "aiSourceAi": "AI उत्तर",
-    "aiSourceRule": "सामान्य सुझाव (डेमो मोड)",
+    "aiSourceAi": "बाहरी भाषा मॉडल",
+    "aiSourceRule": "स्थानीय मौसम नियम",
     "emergencyHelpline": "📞 पशु चिकित्सा आपातकालीन हेल्पलाइन",
     "tollFree": "टोल-फ्री: 1962 (सरकारी पशुधन हेल्पलाइन)",
     "callNow": "अभी 1962 पर कॉल करें",
@@ -659,8 +659,8 @@ const I18N = {
     "feed_avoid2": "ହଠାତ୍ ଖାଦ୍ୟ ପରିବର୍ତ୍ତନ",
     "feed_avoid3": "ଖାଦ୍ୟ ସ୍ଥାନ ନିକଟରେ ପ୍ଲାଷ୍ଟିକ୍ ଆବର୍ଜନା",
     "feed_avoid4": "ହଠାତ୍ ଅଧିକ ଶସ୍ୟ ଖୁଆଇବା",
-    "tileClimateAI": "ଜଳବାୟୁ ଯତ୍ନ AI କୁ ପଚାରନ୍ତୁ",
-    "climateAiTitle": "ଜଳବାୟୁ ଯତ୍ନ AI",
+    "tileClimateAI": "ପାଣିପାଗ ଓ ପଶୁ ଯତ୍ନ ମାର୍ଗଦର୍ଶିକା",
+    "climateAiTitle": "ପାଣିପାଗ ଓ ପଶୁ ଯତ୍ନ ମାର୍ଗଦର୍ଶିକା",
     "climateDisclaimer": "🌦️ ସାଧାରଣ ଋତୁ ଯତ୍ନ ସୂଚନା — ଏହା ଚିକିତ୍ସା ନିଦାନ ନୁହେଁ। ଅସୁସ୍ଥତାର କୌଣସି ଲକ୍ଷଣ ପାଇଁ ପଶୁ ଚିକିତ୍ସକଙ୍କ ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।",
     "climateAskPlaceholder": "ଗରମ, ବର୍ଷା କିମ୍ବା ଥଣ୍ଡା ଯତ୍ନ ବିଷୟରେ ପଚାରନ୍ତୁ…",
     "send": "ପଠାନ୍ତୁ",
@@ -668,8 +668,8 @@ const I18N = {
     "season_summer": "ଗ୍ରୀଷ୍ମ",
     "season_monsoon": "ବର୍ଷା",
     "season_winter": "ଶୀତ",
-    "aiSourceAi": "AI ଉତ୍ତର",
-    "aiSourceRule": "ସାଧାରଣ ପରାମର୍ଶ (ଡେମୋ ମୋଡ)",
+    "aiSourceAi": "ବାହ୍ୟ ଭାଷା ମଡେଲ୍",
+    "aiSourceRule": "ସ୍ଥାନୀୟ ପାଣିପାଗ ନିୟମ",
     "emergencyHelpline": "📞 ପଶୁ ଚିକିତ୍ସା ଜରୁରୀକାଳୀନ ହେଲ୍ପଲାଇନ",
     "tollFree": "ଟୋଲ-ଫ୍ରି: 1962 (ସରକାରୀ ପଶୁଧନ ହେଲ୍ପଲାଇନ)",
     "callNow": "ବର୍ତ୍ତମାନ 1962 କୁ କଲ କରନ୍ତୁ",
@@ -928,8 +928,8 @@ const I18N = {
     "feed_avoid2": "अचानक आहार बदलणे",
     "feed_avoid3": "खाण्याच्या जागेजवळ प्लास्टिक कचरा",
     "feed_avoid4": "अचानक जास्त धान्य खाऊ घालणे",
-    "tileClimateAI": "हवामान काळजी AI ला विचारा",
-    "climateAiTitle": "हवामान काळजी AI",
+    "tileClimateAI": "हवामान व पशू देखभाल मार्गदर्शक",
+    "climateAiTitle": "हवामान व पशू देखभाल मार्गदर्शक",
     "climateDisclaimer": "🌦️ सामान्य हंगामी काळजीची माहिती — हे वैद्यकीय निदान नाही. आजाराची कोणतीही लक्षणे दिसल्यास पशुवैद्याशी संपर्क करा.",
     "climateAskPlaceholder": "उष्णता, पाऊस किंवा थंडीतील काळजीबद्दल विचारा…",
     "send": "पाठवा",
@@ -937,8 +937,8 @@ const I18N = {
     "season_summer": "उन्हाळा",
     "season_monsoon": "पावसाळा",
     "season_winter": "हिवाळा",
-    "aiSourceAi": "AI उत्तर",
-    "aiSourceRule": "सामान्य सूचना (डेमो मोड)",
+    "aiSourceAi": "बाह्य भाषा मॉडेल",
+    "aiSourceRule": "स्थानिक हवामान नियम",
     "emergencyHelpline": "📞 पशुवैद्यकीय आपत्कालीन हेल्पलाइन",
     "tollFree": "टोल-फ्री: 1962 (सरकारी पशुधन हेल्पलाइन)",
     "callNow": "आत्ताच 1962 वर कॉल करा",
@@ -1664,10 +1664,24 @@ function localizeNotification(n) {
 }
 
 function applyStaticTranslations() {
+  // Preserves <b> prefix tags cleanly using DOM nodes (zero innerHTML)
   document.documentElement.lang = currentLang;
   document.title = t('siteTitle');
   document.querySelectorAll('[data-i18n]').forEach(el => {
-    el.textContent = t(el.getAttribute('data-i18n'));
+    const text = t(el.getAttribute('data-i18n'));
+    // Safely preserve <b> prefix tags without raw innerHTML
+    if (el.dataset.boldPrefix === '1' || el.querySelector('b')) {
+      el.dataset.boldPrefix = '1';
+      const sepMatch = text.match(/[:：]/);
+      if (sepMatch) {
+        const idx = sepMatch.index + 1;
+        const b = document.createElement('b');
+        b.textContent = text.slice(0, idx);
+        el.replaceChildren(b, document.createTextNode(text.slice(idx)));
+        return;
+      }
+    }
+    el.textContent = text;
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
@@ -1736,4 +1750,49 @@ Object.assign(I18N.mr, {
   farmerHelplineNumber: 'पशुवैद्यकीय हेल्पलाइन · 1962', farmerBeforeCall: 'कॉल करण्यापूर्वी',
   farmerCallDetails: 'गाव, जिल्हा आणि प्राण्याची माहिती तयार ठेवा.',
   farmerPreventiveCare: 'लसीकरण आणि जंतनिर्मूलन', farmerPreventiveCareNote: 'आपल्या प्राण्यासाठी आणि भागासाठी वेळापत्रक पशुवैद्यांना विचारा.',
+});
+
+Object.assign(I18N.en, {
+  symptom_skin_lumps: 'Skin Lumps', symptom_mouth_blisters: 'Mouth Blisters',
+  invalidVerhoeffTag: 'Enter a valid 12-digit Pashu Aadhaar tag (check digit invalid or repeated zeros).',
+  sandboxBanner: 'Sandbox / Demo Data — synthetic records only',
+  vetMilkWithdrawal: 'Milk withdrawal', vetMeatWithdrawal: 'Meat withdrawal',
+  vetZoonoticPPE: 'Zoonotic PPE & biosecurity', vetCarcassDisposal: 'Carcass disposal',
+  vetCaseClimateFit: 'Climate context', vetDraftAdvisory: 'Draft Advisory',
+  call1962Now: 'Call 1962 Helpline', plausibilityNotice: 'Note',
+  audioScreeningFlag: 'Screening flag', audioBurstCount: 'Acoustic bursts',
+  liveMode: 'LIVE MODE', demoMode: 'SANDBOX / DEMO DATA',
+});
+Object.assign(I18N.hi, {
+  symptom_skin_lumps: 'त्वचा पर गांठें', symptom_mouth_blisters: 'मुंह में छाले',
+  invalidVerhoeffTag: 'मान्य 12 अंकों का पशु आधार टैग दर्ज करें (चेक अंक अमान्य या सभी शून्य)।',
+  sandboxBanner: 'सैंडबॉक्स / डेमो डेटा — केवल परीक्षण रिकॉर्ड',
+  vetMilkWithdrawal: 'दूध निकासी अवधि', vetMeatWithdrawal: 'मांस निकासी अवधि',
+  vetZoonoticPPE: 'ज़ूनोटिक PPE और जैव-सुरक्षा', vetCarcassDisposal: 'शव निपटान निर्देश',
+  vetCaseClimateFit: 'जलवायु संदर्भ', vetDraftAdvisory: 'चेतावनी मसौदा बनाएं',
+  call1962Now: '1962 हेल्पलाइन पर कॉल करें', plausibilityNotice: 'सूचना',
+  audioScreeningFlag: 'जांच संकेत', audioBurstCount: 'ध्वनि झटके',
+  liveMode: 'लाइव मोड', demoMode: 'सैंडबॉक्स / डेमो डेटा',
+});
+Object.assign(I18N.or, {
+  symptom_skin_lumps: 'ଚର୍ମରେ ଗଣ୍ଠି', symptom_mouth_blisters: 'ମୁହଁରେ ଘା’',
+  invalidVerhoeffTag: 'ବୈଧ 12 ଅଙ୍କର ପଶୁ ଆଧାର ଟ୍ୟାଗ୍ ଦିଅନ୍ତୁ (ଯାଞ୍ଚ ଅଙ୍କ ଭୁଲ କିମ୍ବା ଶୂନ୍ୟ)।',
+  sandboxBanner: 'ସ୍ୟାଣ୍ଡବକ୍ସ / ଡେମୋ ତଥ୍ୟ — କେବଳ ପରୀକ୍ଷଣ ରେକର୍ଡ',
+  vetMilkWithdrawal: 'ଦୁଗ୍ଧ ବର୍ଜନ ଅବଧି', vetMeatWithdrawal: 'ମାଂସ ବର୍ଜନ ଅବଧି',
+  vetZoonoticPPE: 'ଜୁନୋଟିକ୍ PPE ଓ ଜୈବ-ସୁରକ୍ଷା', vetCarcassDisposal: 'ମୃତଦେହ ସତ୍କାର ନିୟମ',
+  vetCaseClimateFit: 'ଜଳବାୟୁ ସନ୍ଦର୍ଭ', vetDraftAdvisory: 'ସତର୍କତା ଖସଡ଼ା',
+  call1962Now: '1962 ହେଲ୍ପଲାଇନକୁ କଲ୍ କରନ୍ତୁ', plausibilityNotice: 'ସୂଚନା',
+  audioScreeningFlag: 'ଯାଞ୍ଚ ସଙ୍କେତ', audioBurstCount: 'ଶବ୍ଦ ଉଚ୍ଛ୍ୱାସ',
+  liveMode: 'ଲାଇଭ୍ ମୋଡ୍', demoMode: 'ସ୍ୟାଣ୍ଡବକ୍ସ / ଡେମୋ ତଥ୍ୟ',
+});
+Object.assign(I18N.mr, {
+  symptom_skin_lumps: 'त्वचेवर गाठी', symptom_mouth_blisters: 'तोंडात फोड',
+  invalidVerhoeffTag: 'वैध 12 अंकी पशू आधार टॅग टाका (तपासणी अंक चुकीचा किंवा सर्व शून्य).',
+  sandboxBanner: 'सँडबॉक्स / डेमो डेटा — केवळ चाचणी नोंदी',
+  vetMilkWithdrawal: 'दूध बंदी कालावधी', vetMeatWithdrawal: 'मांस बंदी कालावधी',
+  vetZoonoticPPE: 'झूनोटिक PPE व जैव-सुरक्षा', vetCarcassDisposal: 'मृतदेह विल्हेवाट नियम',
+  vetCaseClimateFit: 'हवामान संदर्भ', vetDraftAdvisory: 'इशारा मसुदा तयार करा',
+  call1962Now: '1962 हेल्पलाइनवर कॉल करा', plausibilityNotice: 'सूचना',
+  audioScreeningFlag: 'तपासणी संकेत', audioBurstCount: 'आवाजाचे झटके',
+  liveMode: 'लाइव्ह मोड', demoMode: 'सँडबॉक्स / डेमो डेटा',
 });

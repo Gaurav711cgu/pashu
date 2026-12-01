@@ -12,10 +12,41 @@ const observations = Object.freeze({
 const unavailable = { status: 'unavailable', message: 'Visual review is unavailable. You can still attach the photo for the veterinarian.' };
 
 async function reviewPhoto(photo, {
+  provider = process.env.PHOTO_REVIEW_PROVIDER || 'ollama',
   baseURL = process.env.OLLAMA_VISION_URL,
+  classifierURL = process.env.PHOTO_CLASSIFIER_URL,
   model = process.env.OLLAMA_VISION_MODEL || 'gemma3:4b',
   request = fetch,
 } = {}) {
+  const guidanceSuffix = 'A photo can miss serious illness. If the animal struggles to breathe, cannot stand, or bleeds heavily, seek emergency veterinary help now. A veterinarian must decide on medicines.';
+
+  if (provider === 'convnext') {
+    if (!classifierURL) return unavailable;
+    try {
+      const response = await request(new URL('/predict', classifierURL), {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ image: photo.buffer.toString('base64') }),
+      });
+      if (!response.ok) return unavailable;
+      const output = await response.json();
+      const result = output?.observation;
+      if (typeof result !== 'string' || !Object.hasOwn(observations, result)) return unavailable;
+      const [observation, care] = observations[result];
+      return {
+        status: 'reviewed',
+        model: 'convnext_tiny',
+        observationCode: result,
+        observation,
+        care,
+        ...(typeof output.confidence === 'number' ? { confidence: output.confidence } : {}),
+        message: guidanceSuffix,
+      };
+    } catch {
+      return unavailable;
+    }
+  }
+
   if (!baseURL) return unavailable;
   const format = { type: 'object', properties: {
     observation: { type: 'string', enum: Object.keys(observations) },
@@ -43,7 +74,7 @@ async function reviewPhoto(photo, {
     const result = output?.observation;
     if (typeof result !== 'string' || Object.keys(output).length !== 1 || !Object.hasOwn(observations, result)) return unavailable;
     const [observation, care] = observations[result];
-    return { status: 'reviewed', model, observationCode: result, observation, care, message: 'A photo can miss serious illness. If the animal struggles to breathe, cannot stand, or bleeds heavily, seek emergency veterinary help now. A veterinarian must decide on medicines.' };
+    return { status: 'reviewed', model, observationCode: result, observation, care, message: guidanceSuffix };
   } catch {
     return unavailable;
   }

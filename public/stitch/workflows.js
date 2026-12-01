@@ -54,7 +54,25 @@
   const summary = entries => entries.filter(([,v])=>v!==null && v!==undefined && v!=='').map(([k,v])=>'<p><strong>'+E(k)+'</strong> '+E(v)+'</p>').join('');
   const action = (key, fn) => all('[data-action="'+key+'"]').forEach(el=>act(el,fn));
   const jump = (title,n,id) => '<a class="inline-block underline font-semibold text-primary p-2" href="/stitch/'+String(n).padStart(2,'0')+'.html'+(id?'?id='+encodeURIComponent(id):'')+'">'+E(title)+'</a>';
-  function replace(title, html) {
+  function replace(title, html, { keepBlocks = 1 } = {}) {
+    if (keepBlocks > 0 && blocks.length > keepBlocks) {
+      for (const el of blocks.slice(keepBlocks)) el.remove();
+      const wrap = document.createElement('div');
+      wrap.className = 'space-y-4 mt-4';
+      wrap.innerHTML = html;
+      content.appendChild(wrap);
+      return;
+    }
+    if (keepBlocks > 0 && blocks.length === 1 && blocks[0].children.length > 1) {
+      const inner = blocks[0];
+      const kids = Array.from(inner.children);
+      for (const el of kids.slice(1)) el.remove();
+      const wrap = document.createElement('div');
+      wrap.className = 'space-y-4 mt-4';
+      wrap.innerHTML = html;
+      inner.appendChild(wrap);
+      return;
+    }
     content.innerHTML = '<h1 class="text-primary font-bold text-2xl">'+E(title)+'</h1>'+html;
   }
   const submitForm = (id,fn) => {
@@ -68,6 +86,16 @@
     };
   };
   const day = v => v ? new Date(v).toLocaleString() : '';
+  const mapsDirLink = (destLat, destLng, originLat, originLng, labelText = 'Open in Google Maps') => {
+    if (!Number.isFinite(destLat) || !Number.isFinite(destLng)) return '';
+    const u = new URL('https://www.google.com/maps/dir/');
+    u.searchParams.set('api', '1');
+    if (Number.isFinite(originLat) && Number.isFinite(originLng)) {
+      u.searchParams.set('origin', `${originLat},${originLng}`);
+    }
+    u.searchParams.set('destination', `${destLat},${destLng}`);
+    return '<a class="inline-block underline font-semibold text-primary p-2" target="_blank" rel="noopener noreferrer" href="' + E(u.toString()) + '">' + E(labelText) + '</a>';
+  };
   const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptom-based priority',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',dest,r.id))).join('') || card('Cases','<p>No cases found.</p>');
   const bind = (regex,fn,scope='button,a') => all(scope).filter(x=>regex.test(x.textContent.trim())).forEach(x=>act(x,fn));
   async function logout() {
@@ -234,7 +262,17 @@
       const hasPhoto = uploaded.startsWith('/uploads/');
       const photoPanel = hasPhoto ? card('Case photo',button('Show attached photo','view-photo')+'<div id="case-photo"></div>') : '';
       const title = 'Case dossier';
-      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
+      if (blocks[0]) {
+        blocks[0].querySelectorAll('.font-label-code, .font-label-code-sm').forEach(el => {
+          if (el.textContent.includes('OD-BLS')) el.textContent = r.id;
+        });
+      }
+      let vetOrigin = {};
+      if (page >= 23) {
+        try { vetOrigin = (await api('/vets/me/profile')).vet || {}; } catch {}
+      }
+      const gmapsLink = mapsDirLink(r.lat, r.lng, vetOrigin.lat, vetOrigin.lng, 'Navigate in Google Maps');
+      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+gmapsLink+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
       action('view-photo', async () => {
         const response = await fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}});
         if (!response.ok) throw new Error('Could not load the case photo.');
@@ -287,12 +325,19 @@
       submitForm(form.id,async()=>{if(!species)throw new Error('Select an animal species.');const age=value('age-input');await api('/animals',{method:'POST',body:{animalType:species,animalName:value('animal-name'),pashuAadhaarTag:value('tag-input').replace(/\s/g,''),age:age?Number(age)/(units==='months'?12:1):null,gender:$('input[name=sex]:checked')?.value,pregnancyStatus:$('input[name=pregnancy]:checked')?.value==='pregnant',lastVaccinationDate:value('vac-date')||null}});route(16);});
     }
     if (page === 19) {
+      const chatHistory = [];
       replace('Weather and herd care', card('Ask about routine care',
         '<form id="care-question">' + field('message', 'Your question', 'text', true) +
-        '<button class="underline">Get guidance</button></form><p role="status" id="care-answer"></p>') + jump('Home', 5));
+        '<button class="underline">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
       submitForm('care-question', async ({message: question}) => {
-        const data = await api('/ai/climate-chat', {method:'POST',body:{message:question, ...Auth.user.location}});
-        $('#care-answer').textContent = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
+        const data = await api('/ai/climate-chat', {method:'POST',body:{message:question, history: chatHistory.slice(-6), ...Auth.user.location}});
+        const reply = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
+        chatHistory.push({ role: 'user', text: question }, { role: 'assistant', text: reply });
+        $('#care-answer').textContent = reply;
+        const cites = Array.isArray(data.citations) ? data.citations : [];
+        $('#care-citations').innerHTML = cites.length
+          ? '<strong>Sources:</strong> ' + cites.map(c => E(c.source + ' — ' + c.title)).join(' · ')
+          : '';
       });
     }
     if (page === 20) {
@@ -317,12 +362,26 @@
         reviewNotice + '<form id="clinic-profile">' + field('clinic','Clinic name') + field('address','Clinic address') +
         field('qualification','Qualification') + field('licenseNumber','Registration number') +
         field('lat','Clinic latitude') + field('lng','Clinic longitude') +
-        '<button type="submit" class="underline">Save profile</button>' +
-        (rejected ? ' <button type="submit" id="resubmit-credentials" class="bg-primary-container text-on-primary rounded-lg px-4 py-3 font-semibold">Resubmit for review</button>' : '') +
-        '</form>');
+        '<div class="flex flex-wrap gap-2 mt-2">' +
+        button('Use current GPS', 'vet-gps') +
+        '<button type="submit" class="bg-primary-container text-on-primary rounded-lg px-4 py-3 font-semibold">Save profile</button>' +
+        (rejected ? ' <button type="submit" id="resubmit-credentials" class="bg-secondary-container text-on-secondary-container rounded-lg px-4 py-3 font-semibold">Resubmit for review</button>' : '') +
+        '</div></form>');
       const {reports} = vet.verificationStatus === 'verified' ? await api('/reports') : {reports:[]};
       blocks[0].innerHTML = '<h1 class="text-primary font-bold text-2xl">Veterinary triage queue</h1>' +
-        '<p>' + E(vet.name) + '</p>' + profile + button('Sign out','logout');
+        '<p>' + E(vet.name) + '</p>' + profile + '<div class="flex flex-wrap gap-2 mt-2">' + button('Refresh status & queue', 'refresh-queue') + ' ' + button('Sign out','logout') + '</div>';
+      action('refresh-queue', () => route(23));
+      action('vet-gps', () => {
+        if (!navigator.geolocation) { message('GPS unavailable in this browser.'); return; }
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+          const f = $('#clinic-profile');
+          if (f) {
+            f.elements.lat.value = coords.latitude.toFixed(5);
+            f.elements.lng.value = coords.longitude.toFixed(5);
+            message('GPS coordinates filled. Click Save profile.');
+          }
+        }, () => message('Location permission denied.'));
+      });
       blocks[2].innerHTML = vet.verificationStatus === 'verified' ? jump('Field map',24) + jump('Publish advisory',27) +
         '<details><summary>Log a phone-in report</summary><form id="phone-in-report">' +
         field('farmerName','Farmer name','text',true) + field('farmerPhone','Farmer mobile','tel',true) +
@@ -397,7 +456,9 @@
         tip.textContent = [r.animalType,r.village].filter(Boolean).join(' · ');
         L.circleMarker([r.lat,r.lng],{radius:7}).bindTooltip(tip).addTo(map);
       });
-      const render = list => { $('#route-list').innerHTML = listCases(list,25); };
+      const render = list => {
+        $('#route-list').innerHTML = list.map(r => card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptom-based priority',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',25,r.id)+mapsDirLink(r.lat, r.lng, vet.lat, vet.lng, 'Google Maps'))).join('') || card('Cases','<p>No cases found.</p>');
+      };
       render(pinned);
       let path;
       action('calculate-route',async()=>{
@@ -417,11 +478,15 @@
       const {report} = await api(endpoint);
       const closure = page === 28;
       replace(closure ? 'Case closure' : 'Treatment record', card(label(report.animalType),
-        summary([['Status',label(report.status)],['Veterinary instructions',report.clinicalNote?.text]]) +
-        '<form id="case-note">' + (closure ? '<p>Resolve this case after completing the veterinary review.</p>' :
-          '<label class="block">Veterinarian’s instructions<textarea maxlength="2000" class="block w-full rounded bg-surface-container-low p-3" name="clinicalNote" required></textarea></label>') +
+        summary([['Status',label(report.status)],['Confirmed diagnosis',report.confirmedDiagnosis],['Veterinary instructions',report.clinicalNote?.text]]) +
+        '<form id="case-note">' + (closure
+          ? '<p>Resolve this case after completing the veterinary review.</p>' +
+            '<label class="block mt-2">Confirmed diagnosis (for clinical feedback loop)<input list="diag-options" name="confirmedDiagnosis" maxlength="120" class="block w-full rounded bg-surface-container-low p-3" placeholder="e.g. Mastitis, FMD, LSD, Heat Stress, Wound" value="' + esc(report.confirmedDiagnosis || '') + '"></label>' +
+            '<datalist id="diag-options"><option value="Foot-and-Mouth Disease (FMD)"><option value="Lumpy Skin Disease (LSD)"><option value="Mastitis / Udder Infection"><option value="Hemorrhagic Septicemia (HS)"><option value="Peste des Petits Ruminants (PPR)"><option value="Bloat / Digestive"><option value="Heat Stress"><option value="Trauma / Wound"><option value="No infectious disease found"></datalist>'
+          : '<label class="block">Veterinarian’s instructions<textarea maxlength="2000" class="block w-full rounded bg-surface-container-low p-3" name="clinicalNote" required></textarea></label>') +
         '<button class="underline">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id));
       submitForm('case-note', async (body) => {
+        if (closure && !body.confirmedDiagnosis) delete body.confirmedDiagnosis;
         await api(endpoint,{method:'PATCH',body:{...body,status:closure?'resolved':'visited'}});
         route(25,report.id);
       });
@@ -432,6 +497,24 @@
         '<label>Severity <select name="severity"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
         '<button class="underline">Publish</button></form>')+jump('Triage queue',23));
       submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
+    }
+    if (page >= 29 && page <= 36) {
+      request('/admin/stats').then((stats) => {
+        const badge = document.querySelector('aside a[data-path="vet-verifications"] span:last-child');
+        if (badge && /Pending/i.test(badge.textContent)) badge.textContent = `${stats.pendingVets ?? 0} Pending`;
+        if (blocks[0] && /48,219|Enrolled Stock/.test(blocks[0].textContent)) {
+          blocks[0].innerHTML =
+            '<div class="flex items-center flex-wrap gap-space-lg">' +
+            '<div class="flex items-center gap-space-xs"><span class="font-label-code-sm text-label-code-sm uppercase text-outline">Total Reports</span><span class="font-label-code text-label-code text-primary font-bold">' + E(stats.totalReports ?? 0) + '</span></div>' +
+            '<div class="h-3 w-[1px] bg-outline-variant"></div>' +
+            '<div class="flex items-center gap-space-xs"><span class="font-label-code-sm text-label-code-sm uppercase text-outline">Verified Vets</span><span class="font-label-code text-label-code text-primary font-bold">' + E(stats.verifiedVets ?? 0) + '<span class="text-outline">/' + E(stats.totalVets ?? 0) + '</span></span></div>' +
+            '<div class="h-3 w-[1px] bg-outline-variant"></div>' +
+            '<div class="flex items-center gap-space-xs"><span class="font-label-code-sm text-label-code-sm uppercase text-outline">Active Cases</span><span class="font-label-code text-label-code text-primary font-bold">' + E(stats.activeCases ?? 0) + '</span></div>' +
+            '<div class="h-3 w-[1px] bg-outline-variant"></div>' +
+            '<div class="flex items-center gap-space-xs"><span class="font-label-code-sm text-label-code-sm uppercase text-outline">Critical</span><span class="px-space-xs py-0.5 bg-tertiary-container text-on-tertiary-container font-label-code-sm text-label-code-sm">' + E(stats.criticalCases ?? 0) + ' Critical · ' + E(stats.pendingVets ?? 0) + ' Pending Vets</span></div>' +
+            '</div>';
+        }
+      }).catch(() => {});
     }
     if (page === 29) {
       const [cases, vets] = await Promise.all([request('/reports'),request('/admin/vets')]);
@@ -455,6 +538,10 @@
       if (!selectedId) return route(30);
       const endpoint = '/admin/vets/'+encodeURIComponent(selectedId);
       const {vet} = await request(endpoint);
+      if (blocks[0]) {
+        const h1 = blocks[0].querySelector('h1');
+        if (h1) h1.textContent = vet.name || 'Credential review';
+      }
       replace('Credential review',card(vet.name,summary([['Status',vet.verificationStatus],['Qualification',vet.qualification],['License',vet.licenseNumber],['Clinic',vet.clinic],['Address',vet.address]])+
         '<form id="vet-review"><label>Decision <select name="status"><option value="">Select</option><option>verified</option><option>rejected</option><option>pending</option></select></label> '+
         field('reason','Review note')+'<button class="underline">Save decision</button></form>')+jump('Verification queue',30));
@@ -504,6 +591,6 @@
       });
     }
   } catch (error) {
-    replace('Page unavailable',card('Try again', '<p>'+E(error.message)+'</p>')+jump('Return to dashboard',page>=29?29:page>=23?23:5));
+    replace('Page unavailable',card('Try again', '<p>'+E(error.message)+'</p>')+jump('Return to dashboard',page>=29?29:page>=23?23:5), { keepBlocks: 0 });
   }
 })();

@@ -24,6 +24,7 @@ COPY --chown=node:node lib/ ./lib/
 COPY --chown=node:node ai/ ./ai/
 COPY --chown=node:node public/ ./public/
 COPY --chown=node:node db/ ./db/
+COPY --chown=node:node scripts/ ./scripts/
 
 # Switch to non-root user for security
 USER node

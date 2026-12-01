@@ -139,6 +139,14 @@ describe('Tier 3 — Cross-Feature Combinations & Lifecycle Persistence', () => 
 
       const vetsAfter = await httpJson(srv.baseUrl, '/api/vets', { token: farmer.token });
       assert.ok(vetsAfter.body.vets.some((v) => v.id === vetId));
+
+      const nearby = await httpJson(srv.baseUrl, '/api/facilities/nearby?lat=20.112&lng=85.833&radiusKm=25', {
+        token: farmer.token,
+        timeoutMs: 12000,
+      });
+      assert.equal(nearby.status, 200, nearby.text);
+      assert.equal(nearby.body.ok, true);
+      assert.ok(Array.isArray(nearby.body.facilities), 'Expected facilities array in /api/facilities/nearby');
     } finally {
       await srv.stop();
     }
@@ -365,12 +373,14 @@ describe('Tier 3 — Cross-Feature Combinations & Lifecycle Persistence', () => 
       await verifyVetViaAdmin(srv.baseUrl, adminToken, vetAId, 'verified');
       await verifyVetViaAdmin(srv.baseUrl, adminToken, vetBId, 'verified');
 
+      let reassignedRepId = null;
       for (let i = 0; i < 3; i++) {
         const r = await httpJson(srv.baseUrl, '/api/reports', {
           method: 'POST',
           token: farmer.token,
           body: { animalType: 'cow', symptoms: ['fever'], duration: 'today', lat: 20.27, lng: 85.84 },
         });
+        if (!reassignedRepId) reassignedRepId = r.body.report.id;
         await httpJson(srv.baseUrl, `/api/reports/${r.body.report.id}/assign`, {
           method: 'PATCH',
           token: vetA.token,
@@ -389,6 +399,17 @@ describe('Tier 3 — Cross-Feature Combinations & Lifecycle Persistence', () => 
       assert.ok(recs.body.recommendations.length >= 2);
       const topId = recs.body.recommendations[0].id || recs.body.recommendations[0].vetId;
       assert.equal(topId, vetBId, 'Vet B with 0 active cases must rank ahead of overloaded Vet A at equal distance');
+
+      const reassign = await httpJson(srv.baseUrl, `/api/reports/${reassignedRepId}/assign`, {
+        method: 'PATCH',
+        token: vetA.token,
+        body: { vetId: vetBId },
+      });
+      assert.equal(reassign.status, 200, reassign.text);
+      assert.equal(reassign.body.report.assignedVetId, vetBId, 'Reassigned report must update assignedVetId to Vet B');
+      assert.equal(reassign.body.report.status, 'vet_assigned');
+      const assignedHistory = (reassign.body.report.statusHistory || []).filter((h) => h.status === 'vet_assigned');
+      assert.ok(assignedHistory.length >= 2, 'statusHistory must record reassignment from Vet A to Vet B');
     } finally {
       await srv.stop();
     }
@@ -453,6 +474,9 @@ describe('Tier 3 — Cross-Feature Combinations & Lifecycle Persistence', () => 
       const caOut = runCliScript('create-admin.js', ['Field Admin', 'field@pashu.in', '--mfa'], {
         ...process.env,
         DATA_DIR: srv.tmpDir,
+        DB_FILE: path.join(srv.tmpDir, 'db.json'),
+        DB_PATH: path.join(srv.tmpDir, 'db.json'),
+        UPLOAD_DIR: srv.uploadsDir,
         UPLOADS_DIR: srv.uploadsDir,
         APP_MODE: 'live',
       });

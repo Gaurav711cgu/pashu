@@ -439,6 +439,94 @@ describe('Tier 4 — Real-World Rural & SIH End-to-End Scenarios', () => {
       for (const role of ['Farmer', 'Veterinarian', 'Admin']) {
         assert.match(design, new RegExp(`${role} Mode`));
       }
+
+      // (9) .pm-accessibility-dock in style.css (non-overlapping bottom vs .voice-fab), index.html & voice-accessibility.js
+      const voiceAccJs = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'voice-accessibility.js'), 'utf8');
+      assert.match(voiceAccJs, /pm-accessibility-dock/);
+      const dockCssMatch = /\.pm-accessibility-dock\s*\{([^}]*)\}/.exec(css);
+      assert.ok(dockCssMatch && /\bbottom\s*:/.test(dockCssMatch[1]), 'style.css .pm-accessibility-dock must define bottom:');
+      const fabCssMatch = /\.voice-fab\s*\{([^}]*)\}/.exec(css);
+      if (fabCssMatch) {
+        const dockBottom = /\bbottom\s*:\s*([^;]+)/.exec(dockCssMatch[1])?.[1]?.trim();
+        const fabBottom = /\bbottom\s*:\s*([^;]+)/.exec(fabCssMatch[1])?.[1]?.trim();
+        if (dockBottom && fabBottom) {
+          assert.notEqual(dockBottom, fabBottom, '.pm-accessibility-dock and .voice-fab must not share identical bottom offset');
+        }
+      }
+
+      // (10) safePhotoSrc() usage in map.js & admin.js, and admin.html loading js/api.js before js/admin.js
+      assert.match(mapJs, /\bsafePhotoSrc\(/, 'public/js/map.js must call safePhotoSrc()');
+      assert.match(adminJs, /\bsafePhotoSrc\(/, 'public/js/admin.js must call safePhotoSrc()');
+      const adminHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8');
+      assert.match(
+        adminHtml,
+        /<script[^>]+src="\/?js\/api\.js"[^>]*>[\s\S]*<script[^>]+src="\/?js\/admin\.js"/i,
+        'admin.html must load js/api.js before js/admin.js'
+      );
+
+      // (11) index.html DESIGN.md shell elements & no maximum-scale=1
+      assert.doesNotMatch(indexHtml, /maximum-scale=1/i, 'index.html must not lock pinch-to-zoom with maximum-scale=1');
+      assert.match(indexHtml, /id="sandbox-banner"/, 'index.html must include #sandbox-banner');
+      assert.match(indexHtml, /id="offline-sync-pill"/, 'index.html must include #offline-sync-pill');
+      assert.match(indexHtml, /id="(?:thi-strip|weather-thi-strip)"/, 'index.html must include #thi-strip or #weather-thi-strip');
+      assert.match(indexHtml, /id="farmer-page-herd"/, 'index.html must include #farmer-page-herd');
+      assert.match(indexHtml, /id="input-password"/, 'index.html must include password login/register input');
+
+      // (12) admin.html & admin.js dark mode, #sandbox-banner, #tab-security & bharat_pashudhan/nadres exports
+      assert.match(adminHtml, /data-theme|pm_theme/, 'admin.html must initialize theme from pm_theme / data-theme');
+      assert.match(adminHtml + '\n' + adminJs, /\btoggle(?:Admin)?Theme\b/, 'admin UI must support theme toggle');
+      assert.match(adminHtml, /id="sandbox-banner"/, 'admin.html must include #sandbox-banner');
+      assert.match(adminHtml, /id="tab-security"/, 'admin.html must include #tab-security');
+      assert.match(adminHtml, /id="security-events-table"/, 'admin.html must include #security-events-table');
+      assert.match(adminHtml + '\n' + adminJs, /bharat_pashudhan/, 'admin UI must trigger bharat_pashudhan export');
+      assert.match(adminHtml + '\n' + adminJs, /\bnadres\b/, 'admin UI must trigger nadres export');
+
+      // (13) i18n.js <b> tag preservation & zero anti-AI-slop across public/
+      assert.match(i18nJs, /innerHTML|<b>/, 'i18n.js must preserve <b> tags in localized strings');
+      const slopTargets = [
+        path.join(PUBLIC_DIR, 'index.html'),
+        path.join(PUBLIC_DIR, 'admin.html'),
+        path.join(PUBLIC_DIR, 'css', 'style.css'),
+      ];
+      for (const f of fs.readdirSync(path.join(PUBLIC_DIR, 'js'))) {
+        if (f.endsWith('.js')) slopTargets.push(path.join(PUBLIC_DIR, 'js', f));
+      }
+      for (const filePath of slopTargets) {
+        const src = fs.readFileSync(filePath, 'utf8');
+        const rel = path.relative(REPO_ROOT, filePath);
+        assert.doesNotMatch(src, /🤖|✨/, `Anti-slop violation (emoji) in ${rel}`);
+        assert.doesNotMatch(src, /backdrop-filter\s*:\s*blur\(/i, `Anti-slop violation (blur glassmorphism) in ${rel}`);
+        assert.doesNotMatch(src, /Ask Climate Care AI|Climate Care AI|AI-Drafted Alert/i, `Anti-slop violation (legacy AI label) in ${rel}`);
+      }
+
+      // (14) public/assets/ presence & every local <img> src in index.html & admin.html resolves HTTP 200
+      const assetsDir = path.join(PUBLIC_DIR, 'assets');
+      assert.equal(fs.existsSync(assetsDir), true, 'public/assets/ directory must exist');
+      for (const sub of ['brand', 'species', 'icons']) {
+        const subDir = path.join(assetsDir, sub);
+        assert.equal(fs.existsSync(subDir) && fs.readdirSync(subDir).length > 0, true, `public/assets/${sub} must be non-empty`);
+      }
+      for (const [page, html] of [['index.html', indexHtml], ['admin.html', adminHtml]]) {
+        const imgRefs = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)]
+          .map((m) => m[1])
+          .filter((u) => !/^https?:\/\//i.test(u) && !/^data:/i.test(u));
+        for (const ref of imgRefs) {
+          const urlPath = ref.startsWith('/') ? ref : `/${ref}`;
+          const imgRes = await httpRaw(srv.baseUrl, urlPath);
+          assert.equal(imgRes.status, 200, `Image ${urlPath} in ${page} returned HTTP ${imgRes.status}`);
+          assert.ok(imgRes.buffer.length > 0, `Image ${urlPath} in ${page} is empty`);
+        }
+      }
+
+      // (15) README.md (F14) documents modes, CLIs & live/AI APIs accurately
+      const readme = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
+      assert.match(readme, /\bAPP_MODE\b/, 'README.md must document APP_MODE');
+      assert.match(readme, /seed\.js\s+--demo/, 'README.md must document seed.js --demo');
+      assert.match(readme, /create-admin\.js/, 'README.md must document create-admin.js');
+      for (const routePrefix of ['/api/weather/thi', '/api/geo/', '/api/facilities/nearby', '/api/ai/']) {
+        assert.ok(readme.includes(routePrefix), `README.md must document ${routePrefix}`);
+      }
+      assert.doesNotMatch(readme, /currently,\s*OTPs\s+are\s+returned\s+in\s+the\s+API\s+response/i, 'README.md must not claim OTP returns demoOtp unconditionally');
     } finally {
       await srv.stop();
     }

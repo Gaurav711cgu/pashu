@@ -1,0 +1,68 @@
+{
+  "model": "convnext_tiny",
+  "device": "mps",
+  "checkpoint": "models/pashu_convnext_tiny.pt",
+  "heldOutTest": {
+    "total": 275,
+    "correct": 255,
+    "accuracy": 0.9272727272727272,
+    "perLabel": {
+      "no_clear_finding": {
+        "total": 175,
+        "correct": 162,
+        "predicted": {
+          "no_clear_finding": 162,
+          "visible_swelling": 9,
+          "visible_wound": 4
+        }
+      },
+      "visible_swelling": {
+        "total": 65,
+        "correct": 59,
+        "predicted": {
+          "visible_swelling": 59,
+          "no_clear_finding": 5,
+          "visible_wound": 1
+        }
+      },
+      "visible_wound": {
+        "total": 35,
+        "correct": 34,
+        "predicted": {
+          "visible_swelling": 1,
+          "visible_wound": 34
+        }
+      }
+    }
+  },
+  "sample30Test": {
+    "total": 30,
+    "correct": 27,
+    "accuracy": 0.9,
+    "perLabel": {
+      "no_clear_finding": {
+        "total": 10,
+        "correct": 10,
+        "predicted": {
+          "no_clear_finding": 10
+        }
+      },
+      "visible_swelling": {
+        "total": 10,
+        "correct": 8,
+        "predicted": {
+          "visible_swelling": 8,
+          "no_clear_finding": 2
+        }
+      },
+      "visible_wound": {
+        "total": 10,
+        "correct": 9,
+        "predicted": {
+          "visible_swelling": 1,
+          "visible_wound": 9
+        }
+      }
+    }
+  }
+}

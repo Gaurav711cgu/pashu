@@ -1,10 +1,10 @@
 'use strict';
 /**
  * ai/pashuAadhaarGuard.js
- * Pashu Aadhaar (livestock UID) validation using the Verhoeff algorithm.
+ * Pashu Aadhaar (livestock UID) validation using the Verhoeff algorithm
+ * and India coordinate bounds validation.
  */
 
-// Standard Verhoeff multiplication table
 const D_TABLE = [
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
@@ -18,7 +18,6 @@ const D_TABLE = [
   [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
 ];
 
-// Permutation table
 const P_TABLE = [
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
@@ -30,11 +29,11 @@ const P_TABLE = [
   [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
 ];
 
-// Inverse table
-const INV_TABLE = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9];
-
 function validateVerhoeff(numStr) {
-  const digits = String(numStr).split('').reverse().map(Number);
+  if (typeof numStr !== 'string' && typeof numStr !== 'number') return false;
+  const s = String(numStr).trim();
+  if (!/^\d+$/.test(s)) return false;
+  const digits = s.split('').reverse().map(Number);
   let c = 0;
   for (let i = 0; i < digits.length; i++) {
     c = D_TABLE[c][P_TABLE[i % 8][digits[i]]];
@@ -47,24 +46,32 @@ function validateTag(tag) {
   if (!/^\d{12}$/.test(str)) {
     return { valid: false, reason: 'Tag must be exactly 12 digits' };
   }
-  if (/^(\d)\1{11}$/.test(str)) return { valid: false, reason: 'Tag cannot use a single repeated digit' };
+  if (str === '000000000000' || /^(\d)\1{11}$/.test(str)) {
+    return { valid: false, reason: 'Tag cannot be all zeros or a single repeated digit' };
+  }
   if (!validateVerhoeff(str)) {
     return { valid: false, reason: 'Invalid Verhoeff checksum — tag number is incorrect' };
   }
   return { valid: true, reason: 'Valid Pashu Aadhaar tag' };
 }
 
-// India bounding box
-const INDIA_LAT_MIN = 6.5;
-const INDIA_LAT_MAX = 35.7;
-const INDIA_LNG_MIN = 68.1;
-const INDIA_LNG_MAX = 97.4;
+// India bounding box (includes Ladakh up to ~37.5°N and Andaman/Nicobar down to 6.0°N)
+const INDIA_LAT_MIN = 6.0;
+const INDIA_LAT_MAX = 37.5;
+const INDIA_LNG_MIN = 68.0;
+const INDIA_LNG_MAX = 97.5;
 
 function validateLatLng(lat, lng) {
-  const la = parseFloat(lat);
-  const lo = parseFloat(lng);
-  if (isNaN(la) || isNaN(lo)) {
+  if (lat === null || lat === undefined || lng === null || lng === undefined || lat === '' || lng === '') {
+    return { valid: false, reason: 'Latitude and longitude are required' };
+  }
+  const la = Number(lat);
+  const lo = Number(lng);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) {
     return { valid: false, reason: 'Latitude and longitude must be numeric' };
+  }
+  if (Math.abs(la) < 0.1 && Math.abs(lo) < 0.1) {
+    return { valid: false, reason: 'Null-island (0, 0) coordinates are invalid' };
   }
   if (la < INDIA_LAT_MIN || la > INDIA_LAT_MAX) {
     return { valid: false, reason: `Latitude ${la} is outside India bounds (${INDIA_LAT_MIN}–${INDIA_LAT_MAX})` };

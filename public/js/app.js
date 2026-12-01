@@ -93,6 +93,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Health / demo mode check
   try {
     runtimeHealth = await api('/health');
+    const sandboxBanner = document.getElementById('sandbox-banner');
+    if (sandboxBanner) sandboxBanner.hidden = runtimeHealth?.appMode !== 'demo';
     selectAuthMode(runtimeHealth.demoOtpAvailable ? 'otp' : authMode);
   } catch {}
 
@@ -137,19 +139,13 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ---------------------------------------------------------------------
-// Offline queue
+// Offline queue (backed by api.js pm_offline_queue helpers)
 // ---------------------------------------------------------------------
-const OFFLINE_QUEUE_KEY = 'pm_offline_queue';
 let syncingOfflineFor = null;
 let currentFarmerOffline;
 
 function readOfflineQueue() {
-  try {
-    const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
-    return Array.isArray(queue) ? queue : [];
-  } catch {
-    return [];
-  }
+  return getOfflineQueue();
 }
 
 function updateOfflineQueueStatus() {
@@ -163,11 +159,7 @@ function updateOfflineQueueStatus() {
 }
 
 function enqueueOffline(payload, ownerId) {
-  const queue = readOfflineQueue();
-  if (!queue.some(entry => entry?.ownerId === ownerId && entry?.payload?.clientRequestId === payload.clientRequestId)) {
-    queue.push({ ownerId, payload });
-  }
-  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+  enqueueOfflineReport(payload, ownerId);
   updateOfflineQueueStatus();
 }
 
@@ -185,9 +177,7 @@ async function flushOfflineQueue() {
       if (Auth.token !== token || !navigator.onLine) break;
       try {
         const { report } = await api('/reports', { method: 'POST', body: payload });
-        const remaining = readOfflineQueue().filter(entry =>
-          entry?.ownerId !== user.id || entry?.payload?.clientRequestId !== payload.clientRequestId);
-        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+        removeOfflineQueueItem(payload?.clientRequestId, user.id);
         if (Auth.token === token && currentFarmerOffline?.payload.clientRequestId === payload.clientRequestId) {
           currentFarmerOffline.syncedId = report.id;
         }
@@ -295,16 +285,21 @@ function hasCoordinates(value) {
 }
 
 function renderFarmerWeather() {
-  const { data } = farmerWeather || {};
+  const { data, status } = farmerWeather || {};
   for (const id of ['weather-thi-strip', 'climate-thi-strip']) {
     const strip = document.getElementById(id);
-    if (id === 'weather-thi-strip') strip.hidden = !data;
+    if (!strip) continue;
+    if (id === 'weather-thi-strip') strip.hidden = !data && !status;
     if (data) {
-      const level = data.thi?.level;
-      const label = ['normal', 'alert', 'danger', 'emergency'].includes(level) ? t('heat_' + level) : '';
-      strip.textContent = `${data.weather.temperature_2m}°C · ${data.weather.relative_humidity_2m}% RH · THI ${data.thi.thi}${label ? ' · ' + label : ''} · Open-Meteo`;
+      const tempC = data.current?.tempC ?? data.weather?.temperature_2m;
+      const rhPct = data.current?.rhPct ?? data.current?.humidityPct ?? data.weather?.relative_humidity_2m;
+      const thiVal = data.current?.thi ?? data.thi?.thi;
+      const level = data.current?.thiCategory ?? data.thi?.level;
+      const label = ['normal', 'alert', 'danger', 'emergency'].includes(level) ? t('heat_' + level) : (level || '');
+      const regimeLabel = data.agroClimaticRegime?.label ?? (typeof data.regime === 'string' ? data.regime.replaceAll('_', ' ') : data.regime?.regime?.replaceAll('_', ' '));
+      strip.textContent = `${tempC}°C · ${rhPct}% RH · THI ${thiVal}${label ? ' · ' + label : ''}${regimeLabel ? ' · ' + regimeLabel : ''} · Open-Meteo`;
     } else {
-      strip.textContent = t(farmerWeather?.status || 'loading');
+      strip.textContent = t(status || 'loading');
     }
   }
 }
@@ -320,6 +315,9 @@ async function loadFarmerHomeTHI() {
     }
     let coords = await browserCoordinates();
     if (Auth.token !== token) return;
+    if (!coords && hasCoordinates(Auth.user?.location)) {
+      coords = Auth.user.location;
+    }
     if (!coords) {
       const { reports } = await api('/reports?role=farmer');
       coords = reports.find(hasCoordinates);
@@ -332,8 +330,10 @@ async function loadFarmerHomeTHI() {
     const { lat, lng } = coords;
     const data = await api(`/weather/thi?lat=${lat}&lng=${lng}`);
     if (Auth.token !== token) return;
-    if (!Number.isFinite(data.weather?.temperature_2m) ||
-        !Number.isFinite(data.weather?.relative_humidity_2m) || !Number.isFinite(data.thi?.thi)) {
+    const tempC = data.current?.tempC ?? data.weather?.temperature_2m;
+    const rhPct = data.current?.rhPct ?? data.current?.humidityPct ?? data.weather?.relative_humidity_2m;
+    const thiVal = data.current?.thi ?? data.thi?.thi;
+    if (!Number.isFinite(tempC) || !Number.isFinite(rhPct) || !Number.isFinite(thiVal)) {
       throw new Error('Missing current weather');
     }
     farmerWeather = { lat, lng, data };
@@ -478,6 +478,11 @@ async function requestOtp() {
     document.getElementById('input-otp').focus();
     startResendCooldown();
   } catch (e) {
+    if (e.status === 503 || e.details?.error === 'sms_not_configured') {
+      selectAuthMode('password');
+      showError('auth-error', t('smsUnavailable'));
+      return;
+    }
     showError('auth-error', e.message);
   }
 }
@@ -792,6 +797,26 @@ function updateHerdPregnancy() {
   if (label.hidden) input.checked = false;
 }
 
+const VERHOEFF_D = [
+  [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+  [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
+];
+const VERHOEFF_P = [
+  [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+  [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
+];
+function validateVerhoeffClient(tag) {
+  const cleaned = String(tag || '').replace(/[\s-]+/g, '');
+  if (!/^\d{12}$/.test(cleaned)) return false;
+  if (/^(\d)\1{11}$/.test(cleaned)) return false;
+  let c = 0;
+  const digits = cleaned.split('').map(Number).reverse();
+  for (let i = 0; i < digits.length; i++) {
+    c = VERHOEFF_D[c][VERHOEFF_P[i % 8][digits[i]]];
+  }
+  return c === 0;
+}
+
 async function addAnimalToHerd(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -801,9 +826,15 @@ async function addAnimalToHerd(event) {
   const token = Auth.token;
   const earTag = form.querySelector('#herd-tag');
   earTag.removeAttribute('aria-invalid');
-  button.disabled = true;
   hideEl('herd-error');
   hideEl('herd-tag-error');
+  if (formData.pashuAadhaarTag && !validateVerhoeffClient(formData.pashuAadhaarTag)) {
+    earTag.setAttribute('aria-invalid', 'true');
+    showError('herd-tag-error', t('invalidVerhoeffTag'));
+    earTag.focus();
+    return;
+  }
+  button.disabled = true;
   try {
     await api('/animals', { method: 'POST', body: formData });
     if (token !== Auth.token) return;
@@ -1148,7 +1179,9 @@ async function loadFarmerFacilities(el, emergency = false) {
   const visibleItems = emergency ? items.filter(v => v.source === 'admin_verified' && (!coords || v.distance <= 25)).slice(0, 3) : items;
   let warning = '';
   if (!coords) warning = t('nearbyLocationUnavailable');
-  else if (nearby.status === 'rejected' || nearby.value?.overpassAvailable === false) warning = t('osmUnavailable');
+  else if (nearby.status === 'rejected' || nearby.value?.overpassAvailable === false || nearby.value?.osmError) {
+    warning = nearby.value?.osmError && nearby.value?.overpassAvailable === false ? t('osmUnavailable') : (nearby.value?.osmError || t('osmUnavailable'));
+  }
   el.innerHTML = (warning ? `<p class="disclaimer-box">${escapeHtml(warning)}</p>` : '') +
     (visibleItems.length ? visibleItems.map(farmerFacilityCard).join('') : emptyState('👨‍⚕️', t('noVets')));
 }
@@ -1156,9 +1189,10 @@ async function loadFarmerFacilities(el, emergency = false) {
 function farmerFacilityCard(v) {
   const phone = String(v.phone || v.tags?.phone || v.tags?.['contact:phone'] || '').replace(/[\s().-]/g, '');
   const canCall = /^\+?\d{6,15}$/.test(phone);
+  const isVerified = v.source === 'admin_verified';
   return `<div class="card">
     <b>${escapeHtml(v.name)}</b>
-    <span class="source-tag ${v.source === 'admin_verified' ? 'farmer-source-verified' : ''}">${t(v.source === 'admin_verified' ? 'adminVerified' : 'osmLive')}</span>
+    <span class="source-badge ${isVerified ? 'admin-verified' : 'osm-live'}">${isVerified ? `<img class="vet-seal-inline" src="/assets/badges/vet-verified-seal.svg" alt="" onerror="this.hidden=true"> ` : ''}${t(isVerified ? 'adminVerified' : 'osmLive')}</span>
     <div class="muted">${escapeHtml(v.specialization || v.type || '')}</div>
     ${v.address ? `<div class="muted">${escapeHtml(v.address)}</div>` : ''}
     ${Number.isFinite(v.distance) ? `<div class="muted">${v.distance.toFixed(1)} km</div>` : ''}
@@ -1255,6 +1289,7 @@ const SYMPTOMS = [
   { id: 'less_milk', emoji: '🥛', key: 'symptom_less_milk' }, { id: 'diarrhea', emoji: '💩', key: 'symptom_diarrhea' },
   { id: 'vomiting', emoji: '🤮', key: 'symptom_vomiting' }, { id: 'bleeding', emoji: '🩸', key: 'symptom_bleeding' },
   { id: 'cannot_walk', emoji: '🦵', key: 'symptom_cannot_walk' }, { id: 'breathing_problem', emoji: '😮', key: 'symptom_breathing_problem' },
+  { id: 'skin_lumps', emoji: '🔴', key: 'symptom_skin_lumps' }, { id: 'mouth_blisters', emoji: '🫧', key: 'symptom_mouth_blisters' },
   { id: 'pregnant', emoji: '🤰', key: 'symptom_pregnant' }, { id: 'died', emoji: '💀', key: 'symptom_died' },
   { id: 'other', emoji: '❓', key: 'symptom_other' },
 ];
@@ -1328,9 +1363,10 @@ function renderReportStep() {
         </button>`).join('')}</div>`;
   }
   if (reportStep === 4) {
+    const previewSrc = safePhotoSrc(reportDraft.photoData);
     el.innerHTML = `${backBtn}<h3 class="subhead" data-speak>${t('stepAddPhoto')}</h3>
       <div id="photo-zone">
-        ${reportDraft.photoData ? `<div class="photo-preview"><img src="${reportDraft.photoData}" alt="${t('photoAttached')}"></div>` : ''}
+        ${previewSrc ? `<div class="photo-preview"><img src="${previewSrc}" alt="${escapeHtml(t('photoAttached'))}"></div>` : ''}
         <div class="farmer-facility-actions">
           <button type="button" class="btn btn-ghost" onclick="document.getElementById('photo-camera').click()">${t('farmerTakePhoto')}</button>
           <button type="button" class="btn btn-ghost" onclick="document.getElementById('photo-input').click()">${t(reportDraft.photoData ? 'changePhoto' : 'farmerChoosePhoto')}</button>
@@ -1417,9 +1453,13 @@ async function fetchTriagePreview() {
       method: 'POST',
       body: reportDraftPayload(false)
     });
+    const provLabel = preview.provenance?.engine || preview.provenance?.mode || t('triageSource');
+    const climateText = preview.climateContext?.provenance || (Number.isFinite(preview.climateContext?.thi) ? `THI ${preview.climateContext.thi}` : '');
     box.innerHTML = `<b>${t('triagePreview')}</b> · ${escapeHtml(t('risk_' + preview.riskLevel))}
       ${reportDifferentials(preview, preview.diseasePrediction)}
-      <span class="source-tag">${t('triageSource')}</span>`;
+      ${preview.plausibilityWarning ? `<p class="disclaimer-box">${escapeHtml(t('plausibilityNotice'))}: ${escapeHtml(preview.plausibilityWarning)}</p>` : ''}
+      ${climateText ? `<div class="muted">${escapeHtml(t('vetCaseClimateFit'))}: ${escapeHtml(climateText)}</div>` : ''}
+      <span class="provenance-pill local">${escapeHtml(provLabel)}</span>`;
   } catch {
     box.textContent = t('triagePreviewUnavailable');
   }
@@ -1503,35 +1543,53 @@ function startVoiceSymptom() {
   }
   if (speechRecognizer) { speechRecognizer.stop(); return; }
 
-  speechRecognizer = new SpeechRecognition();
-  speechRecognizer.lang = getSpeechLanguage();
-  speechRecognizer.interimResults = true;
-  speechRecognizer.maxAlternatives = 1;
-
-  btn.textContent = t('voiceStop');
-  statusEl.textContent = t('voiceListening');
-
   const draft = reportDraft;
-  speechRecognizer.onresult = (e) => {
-    let transcript = '';
-    for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
-    const box = document.getElementById('other-symptom-text');
-    if (reportDraft === draft && reportStep === 2 && box) {
-      box.value = transcript.slice(0, 1000);
-      setReportSymptomText(box.value);
+  const startRecognition = (lang) => {
+    speechRecognizer = new SpeechRecognition();
+    speechRecognizer.lang = lang;
+    speechRecognizer.interimResults = true;
+    speechRecognizer.maxAlternatives = 1;
+
+    btn.textContent = t('voiceStop');
+    statusEl.textContent = t(lang === 'hi-IN' && currentLang === 'or' ? 'odiaVoiceFallback' : 'voiceListening');
+
+    let fallbackToHindi = false;
+    speechRecognizer.onresult = (e) => {
+      let transcript = '';
+      for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
+      const box = document.getElementById('other-symptom-text');
+      if (reportDraft === draft && reportStep === 2 && box) {
+        box.value = transcript.slice(0, 1000);
+        setReportSymptomText(box.value);
+      }
+    };
+    speechRecognizer.onerror = (e) => {
+      if (e.error === 'language-not-supported' && lang === 'or-IN') {
+        fallbackToHindi = true;
+        return;
+      }
+      statusEl.textContent = e.error === 'not-allowed'
+        ? t('microphoneDenied')
+        : `⚠️ ${e.error}. ${t('voiceCouldNotHear')}`;
+    };
+    speechRecognizer.onend = () => {
+      speechRecognizer = null;
+      btn.textContent = t('speakSymptoms');
+      if (fallbackToHindi && reportDraft === draft && reportStep === 2) {
+        startRecognition('hi-IN');
+        return;
+      }
+      if (draft.otherSymptomText) statusEl.textContent = t('voiceGotIt');
+    };
+    try {
+      speechRecognizer.start();
+    } catch {
+      speechRecognizer = null;
+      btn.textContent = t('speakSymptoms');
+      statusEl.textContent = t('voiceCouldNotHear');
     }
   };
-  speechRecognizer.onerror = (e) => {
-    statusEl.textContent = e.error === 'not-allowed'
-      ? '⚠️ Microphone permission was denied. Please allow microphone access, or type instead.'
-      : `⚠️ ${e.error}. ${t('voiceCouldNotHear')}`;
-  };
-  speechRecognizer.onend = () => {
-    btn.textContent = t('speakSymptoms');
-    if (draft.otherSymptomText) statusEl.textContent = t('voiceGotIt');
-    speechRecognizer = null;
-  };
-  speechRecognizer.start();
+  startRecognition(getSpeechLanguage());
 }
 
 async function handlePhoto(event) {
@@ -1567,10 +1625,11 @@ async function handlePhoto(event) {
   reportPhotoResult = 'loading';
   renderReportStep();
   try {
-    const check = await api('/ai/analyze-image', { method: 'POST', body: { photoData } });
+    const check = await api('/ai/analyze-image', { method: 'POST', body: { photoData, animalType: draft.animalType, symptoms: draft.symptoms } });
     if (reportDraft !== draft || draft.photoData !== photoData) return;
-    reportPhotoResult = check.passed ? 'photoFormatChecked' : 'invalidReportPhoto';
-    if (!check.passed) draft.photoData = null;
+    const ok = check.qualityOk ?? check.passed;
+    reportPhotoResult = ok ? 'photoFormatChecked' : 'invalidReportPhoto';
+    if (!ok) draft.photoData = null;
   } catch {
     if (reportDraft !== draft || draft.photoData !== photoData) return;
     reportPhotoResult = 'photoCheckUnavailable';
@@ -1655,12 +1714,15 @@ async function recordReportAudio() {
     const audio = await context.decodeAudioData(await recording.arrayBuffer());
     const audioData = await wavBase64(audio);
     if (job.signal.aborted) return;
-    const result = await api('/ai/analyze-audio', { method: 'POST', body: { audioData } });
+    const result = await api('/ai/analyze-audio', { method: 'POST', body: { audioData, animalType: reportDraft?.animalType } });
     if (job.signal.aborted) return;
     reportAudioResult = result.qualityOk
-      ? result.detected ? 'audioBurstsDetected' : 'audioNoBursts'
+      ? (result.detected || (result.burstCount > 0)) ? 'audioBurstsDetected' : 'audioNoBursts'
       : 'audioUnavailable';
-    status.textContent = t(reportAudioResult);
+    const extra = result.qualityOk && result.screeningFlag
+      ? ` · ${t('audioScreeningFlag')}: ${result.screeningFlag}${Number.isFinite(result.burstCount) ? ` (${result.burstCount})` : ''}`
+      : '';
+    status.textContent = `${t(reportAudioResult)}${extra}`;
   } catch {
     if (!job.signal.aborted) status.textContent = t('audioUnavailable');
   } finally {
@@ -1741,8 +1803,17 @@ async function captureGPS() {
   if (!navigator.geolocation) { status.textContent = t('gpsUnsupported'); return; }
   const coords = await browserCoordinates();
   if (!reportCaptureStillCurrent(request)) return;
-  if (coords) setReportCoordinates(coords.lat, coords.lng);
-  else status.textContent = t('enterVillageDistrict');
+  if (!coords) {
+    status.textContent = t('enterVillageDistrict');
+    return;
+  }
+  let address = null;
+  try {
+    const rev = await api(`/geo/reverse?lat=${coords.lat}&lng=${coords.lng}`);
+    if (!reportCaptureStillCurrent(request)) return;
+    address = rev.address || null;
+  } catch {}
+  setReportCoordinates(coords.lat, coords.lng, address);
 }
 
 async function searchReportLocation(event) {
@@ -1851,6 +1922,9 @@ function reportDifferentials(assessment, prediction) {
 function showRiskResult(report) {
   currentFarmerResult = report;
   const meta = RISK_META[report.riskLevel] || RISK_META.low;
+  const provLabel = report.aiTriage?.provenance?.engine || report.aiTriage?.provenance?.mode || t('triageSource');
+  const climateText = report.aiTriage?.climateContext?.provenance || (Number.isFinite(report.aiTriage?.climateContext?.thi) ? `THI ${report.aiTriage.climateContext.thi}` : '');
+  const plausibility = report.plausibilityWarning || report.aiTriage?.plausibilityWarning;
   showFarmerPage('farmer-page-result');
 
   document.getElementById('risk-result-content').innerHTML = `
@@ -1858,13 +1932,15 @@ function showRiskResult(report) {
       <h2 data-speak>${t('farmerReportSubmitted')}</h2>
       <p class="muted">${escapeHtml(animalLabel(report.animalType))} · ${escapeHtml(report.id)}</p>
       <span class="risk-badge ${escapeHtml(report.riskLevel)}">${t(meta.key)}</span>
-      <span class="source-tag">${t('triageSource')}</span>
+      <span class="provenance-pill local">${escapeHtml(provLabel)}</span>
     </div>
     <div class="section-pad stack">
       <div class="card" data-speak>
         <b>${t('possibleCondition')}</b>
         ${reportDifferentials(report.aiTriage, report.diseasePrediction)}
+        ${climateText ? `<div class="muted">${escapeHtml(t('vetCaseClimateFit'))}: ${escapeHtml(climateText)}</div>` : ''}
       </div>
+      ${plausibility ? `<div class="disclaimer-box" data-speak><b>${escapeHtml(t('plausibilityNotice'))}:</b> ${escapeHtml(plausibility)}</div>` : ''}
       <div class="card">
         <b>${t('symptomsDetected')}</b>
         <p>${escapeHtml(report.symptoms.map(symptomLabel).join(', '))}</p>
@@ -1880,7 +1956,7 @@ function showRiskResult(report) {
       <div class="disclaimer-box" data-speak>${t('disclaimer')}</div>
       <button class="btn btn-ghost btn-block" onclick="speakCurrentScreen()">🔊 ${t('readResult')}</button>
       <button class="btn btn-primary btn-block btn-lg" onclick="openFindVet()">${t('findVetNow')}</button>
-      ${report.vetRequired ? `<button type="button" class="btn btn-danger btn-block" onclick="openEmergency()">${t('tileEmergency')}</button>` : ''}
+      ${report.vetRequired ? `<a class="btn btn-danger btn-block" href="tel:1962">${t('call1962Now')}</a><button type="button" class="btn btn-ghost btn-block" onclick="openEmergency()">${t('tileEmergency')}</button>` : ''}
       <button class="btn btn-ghost btn-block" id="farmer-result-case" type="button">${t('farmerViewCase')}</button>
       <button class="btn btn-ghost btn-block" onclick="backToHome()">${t('backHome')}</button>
     </div>`;

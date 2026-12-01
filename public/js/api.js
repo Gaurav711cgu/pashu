@@ -1,5 +1,6 @@
-// api.js — thin wrapper around the REST API exposed by server.js
+// api.js — thin wrapper around the REST API exposed by server.js + shared safe DOM & offline queue helpers
 const API_BASE = '/api';
+const OFFLINE_QUEUE_STORAGE_KEY = 'pm_offline_queue';
 
 function escapeHtml(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -8,8 +9,48 @@ function escapeHtml(value) {
 
 function safePhotoSrc(value) {
   if (typeof value !== 'string') return '';
-  return /^\/uploads\/[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(value) ||
-    /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : '';
+  const trimmed = value.trim();
+  return /^\/uploads\/[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(trimmed) ||
+    /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed) ? trimmed : '';
+}
+
+function getOfflineQueue() {
+  try {
+    const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_STORAGE_KEY) || '[]');
+    return Array.isArray(queue) ? queue : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineQueue(queue) {
+  const safeQueue = Array.isArray(queue) ? queue : [];
+  localStorage.setItem(OFFLINE_QUEUE_STORAGE_KEY, JSON.stringify(safeQueue));
+  return safeQueue;
+}
+
+function enqueueOfflineReport(payload, ownerId) {
+  const queue = getOfflineQueue();
+  const reqId = payload?.clientRequestId;
+  if (!queue.some((entry) => entry?.ownerId === ownerId && (!reqId || entry?.payload?.clientRequestId === reqId))) {
+    queue.push({ ownerId, payload, queuedAt: new Date().toISOString() });
+  }
+  return saveOfflineQueue(queue);
+}
+
+function removeOfflineQueueItem(clientRequestId, ownerId) {
+  const remaining = getOfflineQueue().filter((entry) =>
+    entry?.ownerId !== ownerId || entry?.payload?.clientRequestId !== clientRequestId);
+  return saveOfflineQueue(remaining);
+}
+
+function clearOfflineQueue(ownerId) {
+  if (!ownerId) {
+    localStorage.removeItem(OFFLINE_QUEUE_STORAGE_KEY);
+    return [];
+  }
+  const remaining = getOfflineQueue().filter((entry) => entry?.ownerId !== ownerId);
+  return saveOfflineQueue(remaining);
 }
 
 const Auth = {

@@ -1,19 +1,6 @@
 // admin.js — separate session from the farmer/vet app (different localStorage
 // keys) so an admin and a farmer/vet can be logged in on the same browser
-// without clobbering each other's session.
-
-// =====================================================================
-// C2 fix: escapeHtml() — sanitize EVERY dynamic string before DOM insertion
-// =====================================================================
-function escapeHtml(str) {
-  if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+// without clobbering each other's session. Uses escapeHtml() & safePhotoSrc() from api.js.
 
 const AdminAuth = {
   get token() { return localStorage.getItem('pm_admin_token'); },
@@ -89,9 +76,14 @@ function toggleAdminTheme() {
 async function loadRuntimeMode() {
   try {
     const { appMode } = await adminApi('/health');
+    const isDemo = appMode === 'demo';
+    const banner = document.getElementById('sandbox-banner');
+    if (banner) banner.hidden = !isDemo;
     const badge = document.getElementById('admin-runtime-mode');
-    badge.hidden = appMode !== 'live';
-    badge.textContent = appMode === 'live' ? 'Live mode' : '';
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = isDemo ? 'SANDBOX / DEMO DATA' : 'LIVE MODE';
+    }
   } catch {}
 }
 
@@ -325,9 +317,9 @@ async function loadVets() {
     const list = filter ? vets.filter(v => v.verificationStatus === filter) : vets;
     table.innerHTML = '<thead><tr><th>Veterinarian</th><th>Clinic &amp; address</th><th>Licence number</th><th>Joined</th><th>Status</th><th>Action</th></tr></thead><tbody>' + list.map(v => `
       <tr><td><strong>${escapeHtml(v.name)}</strong><br><span class="muted">${escapeHtml(v.phone || '—')}</span></td>
-      <td>${escapeHtml(v.clinic || '—')}<br><span class="muted">${escapeHtml(v.address || '')}</span></td>
+      <td>${escapeHtml(v.clinic || '—')}<br><span class="muted">${escapeHtml(v.address || '')}${v.lat != null && v.lng != null ? ` (${escapeHtml(formatCoordinates(v.lat, v.lng))})` : ''}</span></td>
       <td>${escapeHtml(v.licenseNumber || '—')}</td><td>${escapeHtml(formatDate(v.createdAt))}</td>
-      <td>${pill(v.verificationStatus)}${v.accountDisabled ? '<br><span class="muted">Account disabled</span>' : ''}</td>
+      <td>${v.verificationStatus === 'verified' ? '<img class="vet-seal-inline" src="/assets/badges/vet-verified-seal.svg" alt="" onerror="this.hidden=true"> ' : ''}${pill(v.verificationStatus)}${v.accountDisabled ? '<br><span class="muted">Account disabled</span>' : ''}</td>
       <td><button class="tbl-btn" type="button" data-id="${escapeHtml(v.id)}" onclick="openVetReview(this.dataset.id)">Review</button></td></tr>`).join('') +
       (list.length ? '' : '<tr><td colspan="6">No veterinarians match this filter.</td></tr>') + '</tbody>';
   } catch (e) {
@@ -361,7 +353,7 @@ async function openVetReview(id) {
     panel.innerHTML = `
       <div class="admin-work-grid">
         <section class="admin-work-panel">
-          <header><h2>${escapeHtml(vet.name)}</h2>${pill(vet.verificationStatus)}</header>
+          <header><h2>${escapeHtml(vet.name)}</h2><span>${vet.verificationStatus === 'verified' ? '<img class="vet-seal-inline" src="/assets/badges/vet-verified-seal.svg" alt="" onerror="this.hidden=true"> ' : ''}${pill(vet.verificationStatus)}</span></header>
           <dl class="admin-case-summary">
             <dt>Mobile</dt><dd>${escapeHtml(vet.phone || '—')}</dd>
             <dt>Qualification</dt><dd>${escapeHtml(vet.qualification || '—')}</dd>
@@ -550,13 +542,6 @@ async function loadReports() {
   } catch (e) {
     if (!request.signal.aborted) table.innerHTML = `<tr><td>⚠️ ${escapeHtml(e.message)}</td></tr>`;
   }
-}
-
-function safePhotoSrc(value) {
-  if (typeof value !== 'string') return '';
-  if (/^\/uploads\/[\w-]+\.(?:jpe?g|png|webp)$/i.test(value)) return value;
-  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return value;
-  return '';
 }
 
 async function loadCasePhoto(image, source) {
@@ -964,7 +949,7 @@ function renderSecurityEvents() {
       <td>${escapeHtml(formatDate(event.at, true))}</td>
       <td><code>${escapeHtml(event.identifier || event.ip || '—')}</code></td>
       <td>${escapeHtml(formatStatus(event.type))}</td>
-      <td>${escapeHtml(cap(event.severity) || '—')}</td>
+      <td><span class="sec-sev-${escapeHtml(String(event.severity || 'low').toLowerCase())}">${escapeHtml(cap(event.severity) || '—')}</span></td>
       <td><button class="tbl-btn" type="button" data-id="${escapeHtml(event.id)}" onclick="viewSecurityEvent(this.dataset.id)">Inspect</button></td></tr>`).join('') +
     (list.length ? '' : '<tr><td colspan="5">No matching events.</td></tr>') + '</tbody>';
 }
@@ -993,7 +978,10 @@ async function exportData(type, button) {
     const res = await fetch(`/api/admin/export?type=${encodeURIComponent(type)}`, {
       headers: { Authorization: `Bearer ${AdminAuth.token}` },
     });
-    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.error || `Export failed (${res.status})`);
+    }
     const url = URL.createObjectURL(await res.blob());
     const link = document.createElement('a');
     link.href = url;

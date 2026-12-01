@@ -11,9 +11,40 @@ const { spawn, execFileSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const REPO_DATA_DIR = path.join(REPO_ROOT, 'data');
+const REPO_UPLOADS_DIR = path.join(REPO_ROOT, 'uploads');
 const PUBLIC_DIR = path.join(REPO_ROOT, 'public');
 const DOCS_DIR = path.join(REPO_ROOT, 'docs');
 const DB_SCHEMA_PATH = path.join(REPO_ROOT, 'db', 'schema.sql');
+
+const activeServers = new Set();
+let exitCleanupRegistered = false;
+
+function registerExitCleanup() {
+  if (exitCleanupRegistered) return;
+  exitCleanupRegistered = true;
+  process.on('exit', () => {
+    for (const entry of activeServers) {
+      try {
+        if (entry.child && !entry.child.killed) {
+          entry.child.kill('SIGKILL');
+        }
+      } catch {}
+      try {
+        if (entry.tmpDir) {
+          fs.rmSync(entry.tmpDir, { recursive: true, force: true });
+        }
+      } catch {}
+    }
+    activeServers.clear();
+  });
+}
+
+function isInsideDir(targetPath, baseDir) {
+  if (!targetPath) return false;
+  const resolved = path.resolve(String(targetPath));
+  const base = path.resolve(baseDir);
+  return resolved === base || resolved.startsWith(base + path.sep);
+}
 
 function readTextIfExists(filePath) {
   try {
@@ -36,7 +67,16 @@ function ensureDataDirIsolationSupported({ requireSeed = false, requireCreateAdm
     throw new Error(`ISOLATION_GUARD: server.js missing at ${REPO_ROOT}`);
   }
   const hasEnvPath = (src) => Boolean(src && /\bprocess\.env\.(DATA_DIR|DB_PATH|DB_FILE)\b/.test(src));
-  const storeSupportsIsolation = hasEnvPath(storeSrc) || hasEnvPath(serverSrc);
+  const hasFullEnvIsolation = (src) =>
+    Boolean(
+      src &&
+        /\bprocess\.env\.DATA_DIR\b/.test(src) &&
+        /\bprocess\.env\.(DB_PATH|DB_FILE)\b/.test(src) &&
+        /\bprocess\.env\.(UPLOAD_DIR|UPLOADS_DIR)\b/.test(src)
+    );
+  const storeSupportsIsolation =
+    (hasEnvPath(storeSrc) || hasEnvPath(serverSrc)) &&
+    (hasFullEnvIsolation(storeSrc) || hasFullEnvIsolation(serverSrc));
 
   if (!storeSupportsIsolation) {
     throw new Error(
@@ -184,6 +224,53 @@ function createSyntheticPngBase64({ width = 16, height = 16, r = 185, g = 88, b 
     makePngChunk('IEND', Buffer.alloc(0)),
   ]);
   return `data:image/png;base64,${png.toString('base64')}`;
+}
+
+/**
+ * Generates a minimal valid JPEG data URL (FF D8 FF ... FF D9) with JFIF + SOF0 markers.
+ */
+function createSyntheticJpegBase64({ width = 16, height = 16 } = {}) {
+  const soi = Buffer.from([0xff, 0xd8]);
+  const app0 = Buffer.from([
+    0xff, 0xe0, 0x00, 0x10,
+    0x4a, 0x46, 0x49, 0x46, 0x00, // JFIF\0
+    0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+  ]);
+  const sof0 = Buffer.alloc(13);
+  sof0[0] = 0xff; sof0[1] = 0xc0;
+  sof0.writeUInt16BE(11, 2);
+  sof0[4] = 8; // 8-bit precision
+  sof0.writeUInt16BE(height, 5);
+  sof0.writeUInt16BE(width, 7);
+  sof0[9] = 1; sof0[10] = 1; sof0[11] = 0x11; sof0[12] = 0;
+  const sos = Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f, 0x00]);
+  const eoi = Buffer.from([0xff, 0xd9]);
+  const jpg = Buffer.concat([soi, app0, sof0, sos, eoi]);
+  return `data:image/jpeg;base64,${jpg.toString('base64')}`;
+}
+
+/**
+ * Generates a minimal valid RIFF/WEBP data URL (VP8 keyframe header with dimensions).
+ */
+function createSyntheticWebpBase64({ width = 16, height = 16 } = {}) {
+  const vp8Payload = Buffer.alloc(24, 0);
+  // VP8 uncompressed chunk header (3-byte frame tag + 3-byte start code 9d 01 2a + dims)
+  vp8Payload[0] = 0x10; vp8Payload[1] = 0x00; vp8Payload[2] = 0x00;
+  vp8Payload[3] = 0x9d; vp8Payload[4] = 0x01; vp8Payload[5] = 0x2a;
+  vp8Payload.writeUInt16LE(width & 0x3fff, 6);
+  vp8Payload.writeUInt16LE(height & 0x3fff, 8);
+
+  const riffHeader = Buffer.alloc(12);
+  riffHeader.write('RIFF', 0, 'ascii');
+  riffHeader.writeUInt32LE(4 + 8 + vp8Payload.length, 4);
+  riffHeader.write('WEBP', 8, 'ascii');
+
+  const vp8ChunkHeader = Buffer.alloc(8);
+  vp8ChunkHeader.write('VP8 ', 0, 'ascii');
+  vp8ChunkHeader.writeUInt32LE(vp8Payload.length, 4);
+
+  const webp = Buffer.concat([riffHeader, vp8ChunkHeader, vp8Payload]);
+  return `data:image/webp;base64,${webp.toString('base64')}`;
 }
 
 /**
@@ -350,6 +437,27 @@ function rawTcpRequest(port, rawHttpString, { host = '127.0.0.1', timeoutMs = 50
 }
 
 function runCliScript(scriptName, args, env) {
+  if (scriptName === 'seed.js' || scriptName === 'create-admin.js') {
+    const hasIsolatedTarget = Boolean(
+      env && (
+        (typeof env.DATA_DIR === 'string' && env.DATA_DIR.trim() !== '') ||
+        (typeof env.DB_FILE === 'string' && env.DB_FILE.trim() !== '') ||
+        (typeof env.DB_PATH === 'string' && env.DB_PATH.trim() !== '')
+      )
+    );
+    if (!hasIsolatedTarget) {
+      throw new Error(
+        `ISOLATION_GUARD: refusing to run ${scriptName} without isolated temp DATA_DIR, DB_FILE, or DB_PATH`
+      );
+    }
+    for (const key of ['DATA_DIR', 'DB_FILE', 'DB_PATH', 'UPLOAD_DIR', 'UPLOADS_DIR']) {
+      if (env[key] && (isInsideDir(env[key], REPO_DATA_DIR) || isInsideDir(env[key], REPO_UPLOADS_DIR))) {
+        throw new Error(
+          `ISOLATION_GUARD: refusing to run ${scriptName} with ${key}=${env[key]} inside repo data/uploads`
+        );
+      }
+    }
+  }
   const scriptPath = path.join(REPO_ROOT, scriptName);
   return execFileSync(process.execPath, [scriptPath, ...args], {
     cwd: REPO_ROOT,
@@ -411,6 +519,7 @@ async function startIsolatedServer({
 } = {}) {
   ensureDataDirIsolationSupported({ requireSeed: seedDemo, requireCreateAdmin: createAdmin });
 
+  registerExitCleanup();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-e2e-'));
   const uploadsDir = path.join(tmpDir, 'uploads');
   fs.mkdirSync(uploadsDir, { recursive: true });
@@ -420,6 +529,7 @@ async function startIsolatedServer({
     ...process.env,
     DATA_DIR: tmpDir,
     DB_FILE: dbFileForMode(mode),
+    DB_PATH: dbFileForMode(mode),
     UPLOAD_DIR: uploadsDir,
     UPLOADS_DIR: uploadsDir,
     APP_MODE: mode,
@@ -431,7 +541,15 @@ async function startIsolatedServer({
     if (seedDemo) {
       const seedArgs = ['--demo'];
       if (seedForce) seedArgs.push('--force');
-      runCliScript('seed.js', seedArgs, baseEnv);
+      const seedEnv = mode === 'demo'
+        ? baseEnv
+        : {
+            ...baseEnv,
+            APP_MODE: 'demo',
+            DB_FILE: env.DB_FILE || dbFileForMode('demo'),
+            DB_PATH: env.DB_PATH || dbFileForMode('demo'),
+          };
+      runCliScript('seed.js', seedArgs, seedEnv);
     }
 
     if (createAdmin) {
@@ -451,6 +569,8 @@ async function startIsolatedServer({
   let currentExtraEnv = { ...env };
   const logs = [];
   let state = { exited: false, exitCode: null, signal: null, logs };
+  const trackedEntry = { child: null, tmpDir };
+  activeServers.add(trackedEntry);
 
   const pushLog = (prefix, chunk) => {
     const lines = String(chunk).split(/\r?\n/).filter(Boolean);
@@ -461,39 +581,55 @@ async function startIsolatedServer({
   };
 
   const spawnServer = async (spawnMode, extraEnv) => {
-    const port = await probeFreePort();
-    currentPort = port;
-    state = { exited: false, exitCode: null, signal: null, logs };
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const port = await probeFreePort();
+      currentPort = port;
+      logs.length = 0;
+      state = { exited: false, exitCode: null, signal: null, logs };
 
-    const childEnv = {
-      ...process.env,
-      PORT: String(port),
-      HOST: '127.0.0.1',
-      DATA_DIR: tmpDir,
-      DB_FILE: dbFileForMode(spawnMode),
-      UPLOAD_DIR: uploadsDir,
-      UPLOADS_DIR: uploadsDir,
-      APP_MODE: spawnMode,
-      ...extraEnv,
-    };
+      const childEnv = {
+        ...process.env,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        DATA_DIR: tmpDir,
+        DB_FILE: dbFileForMode(spawnMode),
+        DB_PATH: dbFileForMode(spawnMode),
+        UPLOAD_DIR: uploadsDir,
+        UPLOADS_DIR: uploadsDir,
+        APP_MODE: spawnMode,
+        ...extraEnv,
+      };
 
-    const child = spawn(process.execPath, [path.join(REPO_ROOT, 'server.js')], {
-      cwd: REPO_ROOT,
-      env: childEnv,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    currentChild = child;
+      const child = spawn(process.execPath, [path.join(REPO_ROOT, 'server.js')], {
+        cwd: REPO_ROOT,
+        env: childEnv,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      currentChild = child;
+      trackedEntry.child = child;
 
-    child.stdout.on('data', (d) => pushLog('[stdout] ', d));
-    child.stderr.on('data', (d) => pushLog('[stderr] ', d));
-    child.on('exit', (code, signal) => {
-      state.exited = true;
-      state.exitCode = code;
-      state.signal = signal;
-    });
+      child.stdout.on('data', (d) => pushLog('[stdout] ', d));
+      child.stderr.on('data', (d) => pushLog('[stderr] ', d));
+      child.on('exit', (code, signal) => {
+        state.exited = true;
+        state.exitCode = code;
+        state.signal = signal;
+      });
 
-    await waitForServerReady(port, child, () => state, timeoutMs);
-    return port;
+      try {
+        await waitForServerReady(port, child, () => state, timeoutMs);
+        return port;
+      } catch (err) {
+        if (currentChild && !state.exited) {
+          currentChild.kill('SIGKILL');
+        }
+        const isAddrInUse = state.exited && /EADDRINUSE|already in use/i.test(logs.join('\n'));
+        if (isAddrInUse && attempt < 3) {
+          continue;
+        }
+        throw err;
+      }
+    }
   };
 
   try {
@@ -502,6 +638,8 @@ async function startIsolatedServer({
     if (currentChild && !state.exited) {
       currentChild.kill('SIGKILL');
     }
+    trackedEntry.child = null;
+    activeServers.delete(trackedEntry);
     fs.rmSync(tmpDir, { recursive: true, force: true });
     throw err;
   }
@@ -526,7 +664,9 @@ async function startIsolatedServer({
         }, 3000);
       });
     }
+    trackedEntry.child = null;
     if (removeDir) {
+      activeServers.delete(trackedEntry);
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
     return result;
@@ -546,10 +686,17 @@ async function startIsolatedServer({
     getLogs: () => [...logs],
     getExitState: () => ({ ...state }),
     stop,
-    async restart({ mode: nextMode = currentMode, env: nextEnv = currentExtraEnv } = {}) {
+    async restart({ mode: nextMode = currentMode, env: nextEnv } = {}) {
       const stopRes = await stop({ removeDir: false });
+      if (nextEnv) {
+        currentExtraEnv = { ...currentExtraEnv, ...nextEnv };
+      } else if (nextMode !== currentMode) {
+        const cleaned = { ...currentExtraEnv };
+        delete cleaned.DB_FILE;
+        delete cleaned.DB_PATH;
+        currentExtraEnv = cleaned;
+      }
       currentMode = nextMode;
-      currentExtraEnv = { ...currentExtraEnv, ...nextEnv };
       await spawnServer(currentMode, currentExtraEnv);
       return stopRes;
     },
@@ -691,6 +838,7 @@ function getVetIdForUser(vetsList, user) {
 module.exports = {
   REPO_ROOT,
   REPO_DATA_DIR,
+  REPO_UPLOADS_DIR,
   PUBLIC_DIR,
   DOCS_DIR,
   DB_SCHEMA_PATH,
@@ -698,6 +846,8 @@ module.exports = {
   probeFreePort,
   generateTotp,
   createSyntheticPngBase64,
+  createSyntheticJpegBase64,
+  createSyntheticWebpBase64,
   createSyntheticWavBase64,
   decodeDataUrl,
   httpRaw,

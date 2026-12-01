@@ -20,6 +20,7 @@ try {
 </head>
 <body class="admin-page">
 <div id="admin-app">
+  <div id="sandbox-banner" class="sandbox-banner" role="status" hidden>Sandbox / Demo Data — synthetic records only</div>
 
   <!-- ============ ADMIN LOGIN ============ -->
   <section id="admin-view-login" class="view active">
@@ -174,6 +175,7 @@ try {
           <div class="admin-tab-head">
             <h1 class="subhead">Audit &amp; exports</h1>
             <div class="admin-actions" role="group" aria-label="Download CSV">
+              <img class="badge-asset" src="/assets/badges/bharat-pashudhan-badge.svg" alt="Bharat Pashudhan" onerror="this.hidden=true">
               <button class="btn btn-ghost" onclick="exportData('users', this)">Users CSV</button>
               <button class="btn btn-ghost" onclick="exportData('reports', this)">Reports CSV</button>
               <button class="btn btn-ghost" onclick="exportData('bharat_pashudhan', this)">Bharat Pashudhan CSV</button>
@@ -205,6 +207,8 @@ try {
 <dialog class="modal-box admin-modal" id="modal-box" aria-labelledby="admin-modal-title"></dialog>
 <div class="toast" id="toast" role="status"></div>
 
+<script defer src="/js/api.js"></script>
+<script defer src="/js/api.js"></script>
 <script defer src="/js/admin.js"></script>
 </body>
 </html>

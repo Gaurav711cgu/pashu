@@ -1,14 +1,21 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 const { describe, it, before, after } = require('node:test');
 
 const {
+  REPO_ROOT,
+  REPO_DATA_DIR,
+  REPO_UPLOADS_DIR,
   PUBLIC_DIR,
   DB_SCHEMA_PATH,
   startIsolatedServer,
+  probeFreePort,
+  runCliScript,
   httpJson,
   httpRaw,
   rawTcpRequest,
@@ -18,6 +25,7 @@ const {
   registerAndLoginVet,
   adminLogin,
   verifyVetViaAdmin,
+  generateVerhoeffTag,
   getVetIdForUser,
 } = require('./_helpers');
 
@@ -153,14 +161,174 @@ describe('Tier 2 — Area 1: Auth, Phone & Session Boundaries', () => {
     assert.ok([401, 403].includes(disRes.status), `Disabled user token must fail, got ${disRes.status}`);
 
     // Test session expiration with short TTL
-    const ttlSrv = await startIsolatedServer({ mode: 'live', env: { SESSION_TTL_MS: '250' } });
+    const ttlSrv = await startIsolatedServer({ mode: 'live', env: { SESSION_TTL_MS: '300' } });
     try {
       const f = await registerAndLoginFarmer(ttlSrv.baseUrl, { phone: '9862100044' });
-      await new Promise((r) => setTimeout(r, 400));
+      await new Promise((r) => setTimeout(r, 550));
       const expRes = await httpJson(ttlSrv.baseUrl, '/api/me', { token: f.token });
       assert.equal(expRes.status, 401, `Expired session must return 401, got ${expRes.status}`);
     } finally {
       await ttlSrv.stop();
+    }
+  });
+
+  it('T2-A6: Env-var path isolation BVA (DATA_DIR, DB_PATH, DB_FILE, UPLOAD_DIR, UPLOADS_DIR independently)', async () => {
+    const snapshotDir = (dir) => {
+      if (!fs.existsSync(dir)) return [];
+      const out = [];
+      const walk = (cur) => {
+        for (const ent of fs.readdirSync(cur, { withFileTypes: true })) {
+          const full = path.join(cur, ent.name);
+          const rel = path.relative(dir, full);
+          if (ent.isDirectory()) {
+            out.push({ rel, dir: true });
+            walk(full);
+          } else {
+            const st = fs.statSync(full);
+            out.push({ rel, size: st.size, mtimeMs: st.mtimeMs });
+          }
+        }
+      };
+      walk(dir);
+      return out.sort((a, b) => a.rel.localeCompare(b.rel));
+    };
+
+    const spawnEnvOnly = async (extraEnv) => {
+      const port = await probeFreePort();
+      const baseCleanEnv = { ...process.env };
+      for (const k of ['DATA_DIR', 'DB_PATH', 'DB_FILE', 'UPLOAD_DIR', 'UPLOADS_DIR']) {
+        delete baseCleanEnv[k];
+      }
+      const child = spawn(process.execPath, [path.join(REPO_ROOT, 'server.js')], {
+        cwd: REPO_ROOT,
+        env: {
+          ...baseCleanEnv,
+          PORT: String(port),
+          HOST: '127.0.0.1',
+          APP_MODE: 'live',
+          ...extraEnv,
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const baseUrl = `http://127.0.0.1:${port}`;
+      const deadline = Date.now() + 8000;
+      while (Date.now() < deadline) {
+        try {
+          const h = await httpRaw(baseUrl, '/api/health', { timeoutMs: 800 });
+          if (h.status === 200) break;
+        } catch {}
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return {
+        baseUrl,
+        stop: () =>
+          new Promise((resolve) => {
+            if (child.killed || child.exitCode !== null) return resolve();
+            child.once('exit', resolve);
+            child.kill('SIGTERM');
+            setTimeout(() => { try { child.kill('SIGKILL'); } catch {} resolve(); }, 2500);
+          }),
+      };
+    };
+
+    // 1) DB-targeting env vars tested independently
+    for (const key of ['DATA_DIR', 'DB_PATH', 'DB_FILE']) {
+      const dataBefore = snapshotDir(REPO_DATA_DIR);
+      const uploadsBefore = snapshotDir(REPO_UPLOADS_DIR);
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-e2e-bva-'));
+      const targetValue = key === 'DATA_DIR' ? tmpDir : path.join(tmpDir, 'custom.json');
+      const expectedFile = key === 'DATA_DIR' ? path.join(tmpDir, 'db.json') : targetValue;
+      let inst;
+      try {
+        inst = await spawnEnvOnly({ [key]: targetValue });
+        await registerAndLoginFarmer(inst.baseUrl, { phone: '9862190001' });
+        assert.equal(fs.existsSync(expectedFile), true, `${key} alone must create DB at ${expectedFile}`);
+        assert.deepEqual(snapshotDir(REPO_DATA_DIR), dataBefore, `${key} alone must NOT modify <repo>/data/`);
+        assert.deepEqual(snapshotDir(REPO_UPLOADS_DIR), uploadsBefore, `${key} alone must NOT modify <repo>/uploads/`);
+      } finally {
+        if (inst) await inst.stop();
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }
+
+    // 2) Upload-targeting env vars tested independently (with isolated DATA_DIR for DB)
+    for (const key of ['UPLOAD_DIR', 'UPLOADS_DIR']) {
+      const dataBefore = snapshotDir(REPO_DATA_DIR);
+      const uploadsBefore = snapshotDir(REPO_UPLOADS_DIR);
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-e2e-bva-up-'));
+      const customUploads = path.join(tmpDir, 'custom-uploads');
+      fs.mkdirSync(customUploads, { recursive: true });
+      let inst;
+      try {
+        inst = await spawnEnvOnly({ DATA_DIR: tmpDir, [key]: customUploads });
+        const farmer = await registerAndLoginFarmer(inst.baseUrl, { phone: '9862190002' });
+        const rep = await httpJson(inst.baseUrl, '/api/reports', {
+          method: 'POST',
+          token: farmer.token,
+          body: { animalType: 'cow', symptoms: ['fever'], duration: 'today', photoData: createSyntheticPngBase64() },
+        });
+        assert.equal(rep.status, 201, rep.text);
+        const uploadedFiles = fs.readdirSync(customUploads);
+        assert.ok(uploadedFiles.length >= 1, `${key} alone must store uploaded photo inside ${customUploads}`);
+        assert.deepEqual(snapshotDir(REPO_DATA_DIR), dataBefore, `${key} test must NOT modify <repo>/data/`);
+        assert.deepEqual(snapshotDir(REPO_UPLOADS_DIR), uploadsBefore, `${key} test must NOT modify <repo>/uploads/`);
+      } finally {
+        if (inst) await inst.stop();
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it('T2-A7: Admin wrong TOTP, disabled admin login (403) & seed.js --demo --force guard', async () => {
+    const wrongMfa = await httpJson(srv.baseUrl, '/api/admin/login', {
+      method: 'POST',
+      body: { email: srv.adminCreds.email, password: srv.adminCreds.password, mfaCode: '000000' },
+    });
+    if (wrongMfa.status === 401) {
+      assert.equal(wrongMfa.body.mfaRequired, true);
+    }
+    const sec = await httpJson(srv.baseUrl, '/api/admin/security-events', { token: adminToken });
+    assert.equal(sec.status, 200);
+    assert.ok((sec.body.securityEvents || []).some((e) => e.type === 'admin_mfa_failed'), 'Expected admin_mfa_failed in securityEvents');
+
+    const disSrv = await startIsolatedServer({ mode: 'live', createAdmin: true, adminEmail: 'disabled-adm@pashu.test' });
+    try {
+      await disSrv.stop({ removeDir: false });
+      const dbPath = path.join(disSrv.tmpDir, 'db.json');
+      const dbObj = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+      dbObj.admins['disabled-adm@pashu.test'].disabled = true;
+      fs.writeFileSync(dbPath, JSON.stringify(dbObj, null, 2));
+      await disSrv.restart();
+
+      const disLogin = await httpJson(disSrv.baseUrl, '/api/admin/login', {
+        method: 'POST',
+        body: {
+          email: disSrv.adminCreds.email,
+          password: disSrv.adminCreds.password,
+          mfaCode: generateTotp(disSrv.adminCreds.mfaSecret),
+        },
+      });
+      assert.equal(disLogin.status, 403, `Disabled admin login must return 403, got ${disLogin.status}: ${disLogin.text}`);
+    } finally {
+      await disSrv.stop();
+    }
+
+    const seedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-e2e-seed-'));
+    try {
+      const seedEnv = {
+        ...process.env,
+        DATA_DIR: seedDir,
+        DB_FILE: path.join(seedDir, 'db.demo.json'),
+        DB_PATH: path.join(seedDir, 'db.demo.json'),
+        APP_MODE: 'demo',
+      };
+      runCliScript('seed.js', ['--demo'], seedEnv);
+      assert.throws(
+        () => runCliScript('seed.js', ['--demo'], seedEnv),
+        'seed.js --demo without --force must refuse to overwrite existing db.demo.json'
+      );
+    } finally {
+      fs.rmSync(seedDir, { recursive: true, force: true });
     }
   });
 });
@@ -199,8 +367,9 @@ describe('Tier 2 — Area 2: Farmer Reporting, Media & Pashu Aadhaar Boundaries'
   it('T2-B2: Malicious SVG / HTML / Polyglot photoData upload blocked', async () => {
     const svgData = 'data:image/svg+xml;base64,' + Buffer.from('<svg onload="alert(1)"></svg>').toString('base64');
     const htmlData = 'data:text/html;base64,' + Buffer.from('<script>alert(1)</script>').toString('base64');
+    const spoofPng = 'data:image/png;base64,' + Buffer.from('NOT_A_PNG_SPOOF_BYTES_1234').toString('base64');
 
-    for (const bad of [svgData, htmlData, 'not-a-data-url']) {
+    for (const bad of [svgData, htmlData, spoofPng, 'not-a-data-url']) {
       const repRes = await httpJson(srv.baseUrl, '/api/reports', {
         method: 'POST',
         token: farmer.token,
@@ -215,6 +384,18 @@ describe('Tier 2 — Area 2: Farmer Reporting, Media & Pashu Aadhaar Boundaries'
       });
       assert.equal(aiRes.status, 400, `analyze-image should reject bad photoData, got ${aiRes.status}`);
     }
+
+    const darkTinyPng = createSyntheticPngBase64({ width: 1, height: 1, r: 0, g: 0, b: 0 });
+    const tinyAiRes = await httpJson(srv.baseUrl, '/api/ai/analyze-image', {
+      method: 'POST',
+      token: farmer.token,
+      body: { photoData: darkTinyPng, animalType: 'cow' },
+    });
+    assert.ok([200, 400].includes(tinyAiRes.status), `Expected 200 or 400 for 1x1 image, got ${tinyAiRes.status}: ${tinyAiRes.text}`);
+    assert.ok(
+      tinyAiRes.body.qualityOk === false || (Array.isArray(tinyAiRes.body.issues) && tinyAiRes.body.issues.length > 0),
+      `Expected 1x1 uniform dark image to fail quality check or report issues, got ${tinyAiRes.text}`
+    );
 
     const files = fs.readdirSync(srv.uploadsDir);
     assert.equal(files.length, 0, 'Zero malicious files should be written to uploadsDir');
@@ -255,6 +436,15 @@ describe('Tier 2 — Area 2: Farmer Reporting, Media & Pashu Aadhaar Boundaries'
         body: { pashuAadhaarTag: badTag, animalType: 'cow', gender: 'female' },
       });
       assert.equal(res.status, 400, `Expected 400 for invalid Pashu Aadhaar tag ${badTag}, got ${res.status}: ${res.text}`);
+    }
+
+    for (const badRepTag of ['000000000000', '123456789012', '999999999998']) {
+      const repBadTag = await httpJson(srv.baseUrl, '/api/reports', {
+        method: 'POST',
+        token: farmer.token,
+        body: { animalType: 'cow', symptoms: ['fever'], duration: 'today', pashuAadhaarTag: badRepTag },
+      });
+      assert.equal(repBadTag.status, 400, `POST /api/reports should reject invalid/trivial Verhoeff tag ${badRepTag}, got ${repBadTag.status}: ${repBadTag.text}`);
     }
 
     const bio = await httpJson(srv.baseUrl, '/api/reports', {
@@ -323,6 +513,72 @@ describe('Tier 2 — Area 2: Farmer Reporting, Media & Pashu Aadhaar Boundaries'
       });
       assert.equal(res.status, 400, `Expected 400 for invalid WAV, got ${res.status}: ${res.text}`);
     }
+  });
+
+  it('T2-B7: Herd duplicate tag (409), invalid animal fields (400), validate-tag & cross-farmer notif isolation', async () => {
+    const validTag = generateVerhoeffTag('52918473629');
+    const first = await httpJson(srv.baseUrl, '/api/animals', {
+      method: 'POST',
+      token: farmer.token,
+      body: { pashuAadhaarTag: validTag, animalType: 'cow', gender: 'female', age: 4, milkProduction: 10, pregnancyStatus: false },
+    });
+    assert.equal(first.status, 201, first.text);
+
+    const dup = await httpJson(srv.baseUrl, '/api/animals', {
+      method: 'POST',
+      token: farmer.token,
+      body: { pashuAadhaarTag: validTag, animalType: 'cow', gender: 'female' },
+    });
+    assert.equal(dup.status, 409, `Duplicate Pashu Aadhaar tag must return 409, got ${dup.status}`);
+
+    const badAnimals = [
+      { animalType: 'cow', age: -1 },
+      { animalType: 'cow', age: 41 },
+      { animalType: 'cow', milkProduction: -1 },
+      { animalType: 'cow', milkProduction: 101 },
+      { animalType: 'cow', pregnancyStatus: 'yes' },
+      { animalType: 'cow', gender: 'unknown' },
+    ];
+    for (const body of badAnimals) {
+      const r = await httpJson(srv.baseUrl, '/api/animals', { method: 'POST', token: farmer.token, body });
+      assert.equal(r.status, 400, `Expected 400 for invalid animal payload ${JSON.stringify(body)}, got ${r.status}`);
+    }
+
+    for (const badTag of ['000000000000', '123456789012', '12345']) {
+      const vRes = await httpJson(srv.baseUrl, '/api/ai/validate-tag', {
+        method: 'POST',
+        token: farmer.token,
+        body: { tag: badTag },
+      });
+      assert.ok([200, 400].includes(vRes.status));
+      if (vRes.status === 200) {
+        assert.equal(vRes.body.valid, false, `validate-tag must reject ${badTag}`);
+      }
+    }
+
+    const farmerB = await registerAndLoginFarmer(srv.baseUrl, { phone: '9862200099', name: 'Other Farmer' });
+    const rep = await httpJson(srv.baseUrl, '/api/reports', {
+      method: 'POST',
+      token: farmer.token,
+      body: { animalType: 'cow', symptoms: ['fever'], duration: 'today' },
+    });
+    assert.equal(rep.status, 201);
+    await httpJson(srv.baseUrl, `/api/reports/${rep.body.report.id}`, {
+      method: 'PATCH',
+      token: vet.token,
+      body: { status: 'under_review' },
+    });
+    const notifsA = await httpJson(srv.baseUrl, '/api/notifications', { token: farmer.token });
+    const targetNotif = notifsA.body.notifications.find((n) => n.type === 'status_update' && n.isRead === false);
+    assert.ok(targetNotif, 'Expected unread notification for Farmer A');
+
+    await httpJson(srv.baseUrl, `/api/notifications/${targetNotif.id}/read`, {
+      method: 'PATCH',
+      token: farmerB.token,
+    });
+    const notifsAAfter = await httpJson(srv.baseUrl, '/api/notifications', { token: farmer.token });
+    const sameNotif = notifsAAfter.body.notifications.find((n) => n.id === targetNotif.id);
+    assert.equal(sameNotif.isRead, false, 'Farmer B must NOT be able to mark Farmer A notification as read');
   });
 });
 
@@ -460,6 +716,53 @@ describe('Tier 2 — Area 3: Vet Surveillance & RBAC Boundaries', () => {
     assert.ok(Number.isFinite(route.body.totalDistanceKm));
     assert.ok(Array.isArray(route.body.unlocated) && route.body.unlocated.includes(unlocated.body.report.id));
   });
+
+  it('T2-C6: Dispatch nonexistent/invalid bounds, disabled vet exclusion & invalid facility payloads', async () => {
+    const rec404 = await httpJson(srv.baseUrl, '/api/dispatch/recommendations/rep_nonexistent', { token: verifiedVet.token });
+    assert.equal(rec404.status, 404);
+
+    for (const badRoute of [
+      { reportIds: [sampleReportId], startLat: 95, startLng: 85 },
+      { reportIds: [sampleReportId], startLat: 20.27 },
+      { reportIds: [sampleReportId] },
+    ]) {
+      const r = await httpJson(srv.baseUrl, '/api/dispatch/optimize-route', {
+        method: 'POST',
+        token: verifiedVet.token,
+        body: badRoute,
+      });
+      assert.equal(r.status, 400, `Expected 400 for invalid optimize-route ${JSON.stringify(badRoute)}, got ${r.status}`);
+    }
+
+    const disVet = await registerAndLoginVet(srv.baseUrl, { phone: '9862300077', name: 'Dr. ToDisable', lat: 20.25, lng: 85.85 });
+    const vets = await httpJson(srv.baseUrl, '/api/admin/vets', { token: adminToken });
+    const disVetId = getVetIdForUser(vets.body.vets, disVet.user);
+    await verifyVetViaAdmin(srv.baseUrl, adminToken, disVetId, 'verified');
+    await httpJson(srv.baseUrl, `/api/admin/users/${disVet.user.id}/disable`, { method: 'PATCH', token: adminToken });
+
+    const pubVets = await httpJson(srv.baseUrl, '/api/vets', { token: farmer.token });
+    assert.equal(pubVets.body.vets.some((v) => v.id === disVetId), false, 'Disabled vet must be excluded from GET /api/vets');
+
+    const assignDis = await httpJson(srv.baseUrl, `/api/reports/${sampleReportId}/assign`, {
+      method: 'PATCH',
+      token: verifiedVet.token,
+      body: { vetId: disVetId },
+    });
+    assert.equal(assignDis.status, 400, `Assigning disabled vet must return 400, got ${assignDis.status}`);
+
+    for (const badFac of [
+      { name: 'Bad Type Clinic', type: 'clinic', lat: 20.2, lng: 85.8 },
+      { name: 'Bad Phone Clinic', type: 'government', phone: 'abc', lat: 20.2, lng: 85.8 },
+      { name: 'Single Coord Clinic', type: 'government', lat: 20.2 },
+    ]) {
+      const fRes = await httpJson(srv.baseUrl, '/api/admin/facilities', {
+        method: 'POST',
+        token: adminToken,
+        body: badFac,
+      });
+      assert.equal(fRes.status, 400, `Expected 400 for invalid facility ${JSON.stringify(badFac)}, got ${fRes.status}`);
+    }
+  });
 });
 
 describe('Tier 2 — Area 4: Live Context & AI Boundaries', () => {
@@ -486,19 +789,41 @@ describe('Tier 2 — Area 4: Live Context & AI Boundaries', () => {
       '/api/weather/thi?lat=999&lng=85',
       '/api/weather/thi?lat=abc&lng=xyz',
       '/api/weather/thi?lng=85',
+      '/api/weather/thi?lat=90.0001&lng=85',
+      '/api/weather/thi?lat=-90.0001&lng=85',
+      '/api/weather/thi?lat=20&lng=180.0001',
+      '/api/weather/thi?lat=20&lng=-180.0001',
+      '/api/weather/thi?lat=20&lng=abc',
       '/api/geo/reverse?lat=999&lng=85',
       '/api/geo/reverse?lat=abc&lng=85',
+      '/api/geo/reverse?lat=90.0001&lng=85',
+      '/api/geo/reverse?lat=20&lng=-180.0001',
       '/api/facilities/nearby?lat=999&lng=85',
       '/api/facilities/nearby?lng=85',
+      '/api/facilities/nearby?lat=-90.0001&lng=85',
+      '/api/facilities/nearby?lat=20&lng=abc',
     ];
     for (const ep of endpoints) {
       const res = await httpJson(srv.baseUrl, ep, { token: farmer.token });
       assert.equal(res.status, 400, `Expected 400 for ${ep}, got ${res.status}: ${res.text}`);
     }
+
+    for (const ep of [
+      '/api/weather/thi?lat=20&lng=85',
+      '/api/geo/reverse?lat=20&lng=85',
+      '/api/geo/search?q=Bhubaneswar',
+      '/api/facilities/nearby?lat=20&lng=85',
+    ]) {
+      const unauth = await httpJson(srv.baseUrl, ep);
+      assert.equal(unauth.status, 401, `Expected 401 unauthenticated for ${ep}, got ${unauth.status}`);
+    }
   });
 
   it('T2-D2: Empty or overly short /api/geo/search?q= rejected (400)', async () => {
-    for (const q of ['', 'a']) {
+    const missing = await httpJson(srv.baseUrl, '/api/geo/search', { token: farmer.token });
+    assert.equal(missing.status, 400, `Expected 400 for missing q, got ${missing.status}`);
+
+    for (const q of ['', 'a', '   ']) {
       const res = await httpJson(srv.baseUrl, `/api/geo/search?q=${encodeURIComponent(q)}`, { token: farmer.token });
       assert.equal(res.status, 400, `Expected 400 for q=${JSON.stringify(q)}, got ${res.status}`);
     }
@@ -566,6 +891,33 @@ describe('Tier 2 — Area 4: Live Context & AI Boundaries', () => {
     });
     assert.equal(adminRes.status, 403);
   });
+
+  it('T2-D6: GET /api/facilities/nearby radiusKm boundary filtering & invalid radiusKm rejection', async () => {
+    await httpJson(srv.baseUrl, '/api/admin/facilities', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Near Vet Hub', type: 'government', address: 'Near', lat: 20.271, lng: 85.841, phone: '9862411111' },
+    });
+    await httpJson(srv.baseUrl, '/api/admin/facilities', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Far Vet Hub', type: 'government', address: 'Far', lat: 20.45, lng: 85.84, phone: '9862422222' },
+    });
+
+    const r5 = await httpJson(srv.baseUrl, '/api/facilities/nearby?lat=20.27&lng=85.84&radiusKm=5', { token: farmer.token });
+    assert.equal(r5.status, 200, r5.text);
+    assert.equal(r5.body.facilities.some((f) => f.name === 'Near Vet Hub'), true, 'Near facility must be included at radiusKm=5');
+    assert.equal(r5.body.facilities.some((f) => f.name === 'Far Vet Hub'), false, 'Far facility (~20km) must be excluded at radiusKm=5');
+
+    const r50 = await httpJson(srv.baseUrl, '/api/facilities/nearby?lat=20.27&lng=85.84&radiusKm=50', { token: farmer.token });
+    assert.equal(r50.status, 200, `Expected 200 for radiusKm=50, got ${r50.status}: ${r50.text}`);
+    assert.equal(r50.body.facilities.some((f) => f.name === 'Far Vet Hub'), true, 'Far facility (~20km) must be included at radiusKm=50');
+
+    for (const badRadius of ['-5', '0', 'abc']) {
+      const bad = await httpJson(srv.baseUrl, `/api/facilities/nearby?lat=20.27&lng=85.84&radiusKm=${badRadius}`, { token: farmer.token });
+      assert.equal(bad.status, 400, `Expected 400 for radiusKm=${badRadius}, got ${bad.status}`);
+    }
+  });
 });
 
 describe('Tier 2 — Area 5: Admin, Media, HTTP & DDL Boundaries', () => {
@@ -617,6 +969,33 @@ describe('Tier 2 — Area 5: Admin, Media, HTTP & DDL Boundaries', () => {
     assert.match(repCsv.text, /'\+1\+1/, 'Village starting with + must be escaped');
     assert.match(repCsv.text, /'-2\+3/, 'District starting with - must be escaped');
     assert.match(repCsv.text, /'@SUM\(1,1\)|'=1/, 'Formula prefix @ must be escaped');
+
+    await registerAndLoginVet(srv.baseUrl, {
+      name: '=VET("calc")',
+      phone: '9862500077',
+      clinic: '+CLINIC',
+      address: '-ADDR',
+      licenseNumber: '@LIC',
+    });
+
+    const vetsCsv = await httpRaw(srv.baseUrl, '/api/admin/export?type=vets', { token: adminToken });
+    assert.equal(vetsCsv.status, 200);
+    assert.match(vetsCsv.text, /'=VET\(/, 'Vet name starting with = must be escaped in vets CSV');
+    assert.match(vetsCsv.text, /'\+CLINIC/, 'Vet clinic starting with + must be escaped in vets CSV');
+    assert.match(vetsCsv.text, /'-ADDR/, 'Vet address starting with - must be escaped in vets CSV');
+    assert.match(vetsCsv.text, /'@LIC/, 'Vet license starting with @ must be escaped in vets CSV');
+
+    const bpCsv = await httpRaw(srv.baseUrl, '/api/admin/export?type=bharat_pashudhan', { token: adminToken });
+    assert.equal(bpCsv.status, 200);
+    assert.match(bpCsv.text, /'\+1\+1/, 'bharat_pashudhan CSV must escape + prefix');
+    assert.match(bpCsv.text, /'-2\+3/, 'bharat_pashudhan CSV must escape - prefix');
+
+    const nadresCsv = await httpRaw(srv.baseUrl, '/api/admin/export?type=nadres', { token: adminToken });
+    assert.equal(nadresCsv.status, 200);
+    assert.match(nadresCsv.text, /'-2\+3/, 'nadres CSV must escape - prefix');
+
+    const unknownCsv = await httpRaw(srv.baseUrl, '/api/admin/export?type=unknown', { token: adminToken });
+    assert.equal(unknownCsv.status, 400, `Unknown export type must return 400, got ${unknownCsv.status}`);
   });
 
   it('T2-E2: Stored XSS payload persistence, CSP & frontend escapeHtml/safePhotoSrc', async () => {
@@ -661,6 +1040,20 @@ describe('Tier 2 — Area 5: Admin, Media, HTTP & DDL Boundaries', () => {
       assert.ok([403, 404].includes(res.status), `Traversal ${p} returned ${res.status} instead of 403/404`);
       assert.doesNotMatch(res.text, /createHash|loadDB|ADMIN_PASSWORD|require\(['"]http['"]\)/);
     }
+
+    const rawPayloads = [
+      `GET /../../../etc/passwd HTTP/1.1\r\nHost: 127.0.0.1:${srv.port}\r\nConnection: close\r\n\r\n`,
+      `GET /uploads/%2e%2e/server.js HTTP/1.1\r\nHost: 127.0.0.1:${srv.port}\r\nConnection: close\r\n\r\n`,
+      `GET /%00 HTTP/1.1\r\nHost: 127.0.0.1:${srv.port}\r\nConnection: close\r\n\r\n`,
+    ];
+    for (const rawReq of rawPayloads) {
+      const tcpRes = await rawTcpRequest(srv.port, rawReq);
+      assert.ok(
+        [400, 403, 404].includes(tcpRes.statusCode),
+        `Raw TCP traversal "${rawReq.split('\r\n')[0]}" returned ${tcpRes.statusCode} instead of 400/403/404`
+      );
+      assert.doesNotMatch(tcpRes.bodyText, /createHash|loadDB|ADMIN_PASSWORD|require\(['"]http['"]\)|root:x:/i);
+    }
   });
 
   it('T2-E4: Malformed Host header & malformed JSON body return 400 without crashing', async () => {
@@ -695,6 +1088,23 @@ describe('Tier 2 — Area 5: Admin, Media, HTTP & DDL Boundaries', () => {
     assert.equal(res.status, 416, `Expected 416 Range Not Satisfiable, got ${res.status}`);
     const health = await httpJson(srv.baseUrl, '/api/health');
     assert.equal(health.status, 200);
+  });
+
+  it('T2-E8: Untrusted OPTIONS CORS preflight rejection (403), safePhotoSrc usage & DESIGN.md anti-slop CSS guard', async () => {
+    const preflight = await httpRaw(srv.baseUrl, '/api/health', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'GET' },
+    });
+    assert.equal(preflight.status, 403, `Untrusted OPTIONS preflight must return 403, got ${preflight.status}`);
+
+    for (const file of ['app.js', 'map.js', 'admin.js']) {
+      const src = fs.readFileSync(path.join(PUBLIC_DIR, 'js', file), 'utf8');
+      assert.match(src, /\bsafePhotoSrc\(/, `public/js/${file} must call safePhotoSrc()`);
+    }
+
+    const css = fs.readFileSync(path.join(PUBLIC_DIR, 'css', 'style.css'), 'utf8');
+    assert.doesNotMatch(css, /#8b5cf6|#a855f7|#6366f1/i, 'style.css must not use banned purple/violet AI-slop hexes');
+    assert.doesNotMatch(css, /backdrop-filter\s*:\s*blur\(/i, 'style.css must not use backdrop-filter: blur()');
   });
   });
 

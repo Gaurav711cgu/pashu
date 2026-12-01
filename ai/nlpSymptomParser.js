@@ -17,12 +17,12 @@ const SPECIES_MAP = {
 const SYMPTOM_MAP = {
   fever: ['fever', 'bukhar', 'jwar', 'बुखार', 'ताप', 'ਬੁਖਾਰ', 'জ্বর', 'ਜਰ', 'জর', 'ଜ୍ୱର'],
   not_eating: ['not eating', 'खाना नहीं', 'चारा नहीं', 'खात नाही', 'ਖਾਣਾ ਨਹੀਂ'],
-  diarrhea: ['diarrhea', 'diarrhoea', 'दस्त', 'अतिसार', 'ਦਸਤ', 'পাতলা পায়খানা'],
+  diarrhea: ['diarrhea', 'diarrhoea', 'dast', 'दस्त', 'अतिसार', 'ਦਸਤ', 'পাতলা পায়খানা'],
   coughing: ['cough', 'coughing', 'khansi', 'खांसी', 'खाँसी', 'खोकला', 'ਖੰਘ', 'কাশি', 'କାଶ'],
   limping: ['limp', 'limping', 'लंगड़ाना', 'लंगडणे', 'ਲੜਖੜਾਉਣਾ'],
   died: ['died', 'dead', 'मर गया', 'मृत्यु', 'मेला', 'ਮਰ ਗਿਆ', 'মরে গেছে'],
   bleeding: ['bleeding', 'blood', 'खून', 'रक्त', 'ਖੂਨ', 'রক্ত'],
-  swollen_udder: ['swollen udder', 'थन सूजन', 'कास सूज', 'थान सूजा'],
+  swollen_udder: ['swollen udder', 'udder swollen', 'hot udder', 'थन सूजन', 'कास सूज', 'थान सूजा'],
   nasal_discharge: ['nasal discharge', 'runny nose', 'नाक से पानी', 'नाकातून पाणी', 'ਨੱਕ ਵਿੱਚੋਂ ਪਾਣੀ'],
   abortion: ['abortion', 'miscarriage', 'गर्भपात', 'ਗਰਭਪਾਤ', 'গর্ভপাত'],
   weight_loss: ['weight loss', 'thin', 'वजन कम', 'दुबला', 'ਭਾਰ ਘੱਟ', 'ওজন কমা'],
@@ -77,6 +77,7 @@ function parseInput(text) {
   const duration = days > 7 ? 'more_than_week' : days > 3 ? 'more_than_3_days' : days > 1 ? '2_3_days' : 'today';
   const confidence = [species, symptoms.length].filter(Boolean).length / 2;
   return {
+    valid: true,
     species, animalType: species, symptoms, extractedTokens: symptoms, intent, duration, confidence,
     provenance: { mode: 'local_model', engine: 'Multilingual keyword matching' },
   };

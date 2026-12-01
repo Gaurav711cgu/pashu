@@ -1,5 +1,12 @@
 'use strict';
 
+if (typeof document !== 'undefined' && document.head && !document.querySelector('link[href="/stitch/compat.css"]')) {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/stitch/compat.css';
+  document.head.appendChild(link);
+}
+
 const stitchScreen = Number(document.documentElement.dataset.screen);
 const stitchURL = (number) => '/stitch/' + String(number).padStart(2, '0') + '.html';
 
