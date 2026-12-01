@@ -155,34 +155,17 @@
   }
   const back={6:5,7:6,8:7,9:8,10:9,11:10,12:5,13:5,15:14,17:16,19:5,20:5,21:5,22:5,25:23,26:25,27:25,28:23};
   if(back[page])bind(/^arrow_back/,()=>route(back[page],page>=25?selectedId:null),'header button,main button,main a');
-  if (page >= 5 && page <= 28 && !document.getElementById('pm-top-nav')) {
-    const isVet = page >= 23;
-    const links = isVet
-      ? [[23,'Triage Queue'],[24,'Field Map & Route'],[27,'Publish Advisory']]
-      : [[5,'Home'],[6,'Report Sick'],[14,'My Cases'],[16,'My Herd'],[18,'Nearby Vets'],[19,'Herd Care AI'],[20,'Alerts'],[22,'1962 Help']];
-    const bar = document.createElement('nav');
-    bar.id = 'pm-top-nav';
-    bar.setAttribute('aria-label', 'Primary navigation');
-    bar.className = 'sticky top-0 z-40 w-full bg-surface/95 backdrop-blur border-b border-outline-variant/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm';
-    const navItems = links.map(([n, title]) => {
-      const active = n === page;
-      const cls = active
-        ? 'bg-primary text-on-primary'
-        : 'bg-surface-container hover:bg-surface-container-high text-primary';
-      return '<a href="' + stitchURL(n) + '" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ' + cls + '">' + E(title) + '</a>';
-    }).join('');
-    bar.innerHTML =
-      '<div class="flex flex-wrap items-center gap-1.5">' +
-      '<span class="font-bold text-primary text-sm mr-2">Pashu Mitra · ' + (isVet ? 'Vet' : 'Farmer') + '</span>' +
-      navItems +
-      '</div>' +
-      '<div class="flex items-center gap-2">' +
-      (isVet ? '<button type="button" data-action="nav-refresh" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container hover:bg-surface-container-high text-primary">Refresh</button>' : '') +
-      '<button type="button" data-action="nav-logout" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-error-container text-on-error-container hover:opacity-90">Sign out</button>' +
-      '</div>';
-    document.body.prepend(bar);
-    action('nav-logout', logout);
-    if (isVet) action('nav-refresh', () => route(23));
+  if (page >= 5 && page <= 28) {
+    const hdrRow = $('header > div') || $('header');
+    if (hdrRow && !document.getElementById('pm-header-logout')) {
+      const lo = document.createElement('button');
+      lo.id = 'pm-header-logout';
+      lo.type = 'button';
+      lo.style.cssText = 'padding:6px 10px;border-radius:8px;font-size:11px;font-weight:600;background:#fee2e2;color:#991b1b;border:none;cursor:pointer;flex-shrink:0;';
+      lo.textContent = 'Sign out';
+      lo.onclick = logout;
+      hdrRow.append(lo);
+    }
   }
   function newReport(animal) {
     sessionStorage.removeItem(draftKey);
