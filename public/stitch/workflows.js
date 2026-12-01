@@ -63,7 +63,7 @@
       e.preventDefault();
       if(form.dataset.working) return;
       form.dataset.working='yes';
-      try { await fn(Object.fromEntries(new FormData(form))); } catch(err) { message(err.message); }
+      try { await fn(Object.fromEntries(new FormData(form)), e.submitter); } catch(err) { message(err.message); }
       finally { delete form.dataset.working; }
     };
   };
@@ -286,10 +286,18 @@
     }
     if (page === 23) {
       const {vet} = await api('/vets/me/profile');
+      const rejected = vet.verificationStatus === 'rejected';
+      const reviewNotice = rejected
+        ? summary([['Reason for rejection', vet.verificationReason]]) +
+          '<p>Update your qualification and registration number, then resubmit for review.</p>'
+        : vet.verificationStatus === 'pending' ? '<p>Your credentials are awaiting admin review.</p>' : '';
       const profile = card('Clinic profile · ' + label(vet.verificationStatus),
-        '<form id="clinic-profile">' + field('clinic','Clinic name') + field('address','Clinic address') +
+        reviewNotice + '<form id="clinic-profile">' + field('clinic','Clinic name') + field('address','Clinic address') +
         field('qualification','Qualification') + field('licenseNumber','Registration number') +
-        field('lat','Clinic latitude') + field('lng','Clinic longitude') + '<button class="underline">Save profile</button></form>');
+        field('lat','Clinic latitude') + field('lng','Clinic longitude') +
+        '<button type="submit" class="underline">Save profile</button>' +
+        (rejected ? ' <button type="submit" id="resubmit-credentials" class="bg-primary-container text-on-primary rounded-lg px-4 py-3 font-semibold">Resubmit for review</button>' : '') +
+        '</form>');
       const {reports} = vet.verificationStatus === 'verified' ? await api('/reports') : {reports:[]};
       blocks[0].innerHTML = '<h1 class="text-primary font-bold text-2xl">Veterinary triage queue</h1>' +
         '<p>' + E(vet.name) + '</p>' + profile + button('Sign out','logout');
@@ -334,10 +342,18 @@
       showQueue(0);
       const form = $('#clinic-profile');
       for (const name of ['clinic','address','qualification','licenseNumber','lat','lng']) form.elements[name].value = vet[name] ?? '';
-      submitForm(form.id, async (body) => {
+      submitForm(form.id, async (body, submitter) => {
+        const resubmit = rejected && submitter?.id === 'resubmit-credentials';
+        if (resubmit) {
+          if (!body.qualification.trim() || !body.licenseNumber.trim()) {
+            throw new Error('Enter your qualification and registration number before resubmitting.');
+          }
+          body.resubmit = true;
+        }
         if (body.lat === '' && body.lng === '') {delete body.lat;delete body.lng;}
         await api('/vets/me/profile', {method:'PATCH',body});
-        message('Clinic profile saved.');
+        if (resubmit) route(23);
+        else message('Clinic profile saved.');
       });
       action('logout',logout);
     }
