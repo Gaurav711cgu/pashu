@@ -983,38 +983,93 @@
         const h1 = blocks[0].querySelector('h1');
         if (h1) h1.textContent = vet.name || 'Credential review';
       }
+      const approveBtn = $('#approveBtn');
+      if (approveBtn) {
+        approveBtn.onclick = async (e) => {
+          e.preventDefault();
+          await request(endpoint+'/status',{method:'PATCH',body:{status:'verified',reason:'Verified via credential review console'}});
+          route(30);
+        };
+      }
       hydrateStitch('Credential review',card(vet.name,summary([['Status',vet.verificationStatus],['Qualification',vet.qualification],['License',vet.licenseNumber],['Clinic',vet.clinic],['Address',vet.address]])+
         '<form id="vet-review"><label>Decision <select name="status"><option value="">Select</option><option>verified</option><option>rejected</option><option>pending</option></select></label> '+
-        field('reason','Review note')+'<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save decision</button></form>')+jump('Verification queue',30));
+        field('reason','Review note')+'<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save decision</button></form>')+jump('Verification queue',30), { preserveStatic: true });
       $('#vet-review select').required = true;
       submitForm('vet-review',async body=>{await request(endpoint+'/status',{method:'PATCH',body});route(30);});
     }
     if (page === 32) {
       const [{reports},{alerts}] = await Promise.all([request('/reports'),request('/alerts')]);
       const report = selectedId && reports.find(row=>row.id===selectedId);
+      const renderAll = (q = '') => {
+        const query = q.toLowerCase();
+        const filteredReports = query ? reports.filter(r => [r.id, r.animalType, r.village, r.status, ...(r.symptoms||[])].join(' ').toLowerCase().includes(query)) : reports;
+        const filteredAlerts = query ? alerts.filter(a => [a.disease, a.area, ...(a.precautions||[])].join(' ').toLowerCase().includes(query)) : alerts;
+        return listCases(filteredReports,32) + (filteredAlerts.map(a=>card(a.disease,summary([['Area',a.area],['Message',a.precautions?.join(' ')]]))).join('') || '');
+      };
       hydrateStitch('Reports and alerts',report ? card(label(report.animalType),summary([['Case',report.id],['Status',report.status],['Location',report.village],['Symptoms',report.symptoms?.map(label).join(', ')]]))+jump('All reports',32)
-        : listCases(reports,32) + alerts.map(a=>card(a.disease,summary([['Area',a.area],['Message',a.precautions?.join(' ')]]))).join(''));
+        : '<div class="mb-4"><input id="surveillanceSearch" type="search" placeholder="Filter reports and alerts..." class="block w-full p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 text-sm"/></div><div id="surveillance-results">'+renderAll()+'</div>', { preserveStatic: false });
+      const searchEl = $('#surveillanceSearch');
+      if (searchEl && !report) {
+        searchEl.oninput = (e) => {
+          const box = $('#surveillance-results');
+          if (box) box.innerHTML = renderAll(e.target.value.trim());
+        };
+      }
     }
     if (page === 33) {
       const {facilities} = await request('/admin/facilities');
+      const districts = [...new Set(facilities.map(f => f.district).filter(Boolean))].sort();
+      const renderFacilities = (q = '', dist = '') => {
+        const query = q.toLowerCase();
+        const filtered = facilities.filter(f => {
+          if (dist && f.district !== dist) return false;
+          if (!query) return true;
+          return [f.name, f.address, f.district, f.type, f.phone].join(' ').toLowerCase().includes(query);
+        });
+        const countEl = $('#recordCount');
+        if (countEl) countEl.textContent = `${filtered.length} clinics${filtered.length > 50 ? ' (showing top 50)' : ''}`;
+        const listBox = $('#facility-list-box');
+        if (listBox) {
+          listBox.innerHTML = filtered.slice(0, 50).map(f=>card(f.name,summary([['Address',f.address],['District',f.district||'—'],['Type',f.type],['Phone',f.phone||'—']]))).join('') || card('Facilities','<p>No matching clinics found.</p>');
+        }
+      };
       hydrateStitch('Facilities registry',card('Add a clinic','<form id="facility-form">'+field('name','Clinic name','text',true)+field('address','Address','text',true)+field('phone','Phone')+
         field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save clinic</button></form>')+
-        facilities.map(f=>card(f.name,summary([['Address',f.address],['Type',f.type],['Phone',f.phone]]))).join(''));
+        card(`Directory (${facilities.length} total)`,'<div class="flex flex-wrap gap-2 items-center mb-3"><input id="facilitySearchInput" type="search" placeholder="Search clinic name, address, phone..." class="flex-1 min-w-[200px] p-2.5 rounded-xl bg-surface-container-low text-sm"/><select id="districtFilter" class="p-2.5 rounded-xl bg-surface-container-low text-sm"><option value="">All districts</option>'+districts.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')+'</select><span id="recordCount" class="text-xs font-semibold text-on-surface-variant"></span></div><div id="facility-list-box"></div>'));
       submitForm('facility-form',async body=>{await request('/admin/facilities',{method:'POST',body});route(33);});
+      const searchIn = $('#facilitySearchInput');
+      const distSel = $('#districtFilter');
+      const syncList = () => renderFacilities(searchIn?.value.trim() || '', distSel?.value || '');
+      if (searchIn) searchIn.oninput = syncList;
+      if (distSel) distSel.onchange = syncList;
+      syncList();
     }
     if (page === 34) {
       const {users} = await request('/admin/users');
-      hydrateStitch('User management',card('Search accounts','<label>Name or mobile <input type="search" class="block w-full p-3 bg-surface-container-low" id="user-search"></label>')+'<div id="user-results"></div>');
+      hydrateStitch('User management',card('Search accounts','<div class="flex flex-wrap gap-2 items-end"><label class="flex-1">Name or mobile <input type="search" class="block w-full p-3 bg-surface-container-low rounded-xl" id="user-search"></label><button id="exportLedgerBtn" type="button" class="bg-surface-container-high text-on-surface rounded-xl px-4 py-3 text-sm font-semibold">Export Users CSV</button></div>')+'<div id="user-results"></div>');
+      const exportBtn = $('#exportLedgerBtn');
+      if (exportBtn) {
+        exportBtn.onclick = () => {
+          const rows = [['ID','Name','Phone','Role','Disabled']].concat(users.map(u=>[u.id,u.name,u.phone,u.role,u.disabled?'yes':'no']));
+          const csv = rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+          const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+          const link = document.createElement('a');
+          link.href = url; link.download = 'users-ledger.csv'; link.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        };
+      }
       const render = (filter) => {
         const matches = users.filter(u => [u.name,u.phone,u.role].join(' ').toLowerCase().includes(filter.toLowerCase()));
-        $('#user-results').innerHTML = matches.map((u,i)=>card(u.name,summary([['Phone',u.phone],['Role',u.role]])+button(u.disabled?'Reactivate':'Disable','user-'+i))).join('') ||
+        $('#user-results').innerHTML = matches.map((u,i)=>card(u.name,summary([['Phone',u.phone],['Role',u.role],['Status',u.disabled?'Disabled':'Active']])+button(u.disabled?'Reactivate':'Disable','user-'+i))).join('') ||
         card('Users','<p>No matching accounts.</p>');
         matches.forEach((u,i)=>action('user-'+i,async()=>{
           await request('/admin/users/'+encodeURIComponent(u.id)+'/'+(u.disabled?'reactivate':'disable'),{method:'PATCH',body:{}});
           route(34);
         }));
       };
-      $('#user-search').oninput = (event) => render(event.target.value.trim());
+      const searchInput = $('#searchInput') || $('#user-search');
+      if (searchInput) searchInput.oninput = (event) => render(event.target.value.trim());
+      if ($('#user-search') && searchInput !== $('#user-search')) $('#user-search').oninput = (event) => render(event.target.value.trim());
       render('');
     }
     if (page === 35 || page === 36) {
