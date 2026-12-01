@@ -616,13 +616,23 @@
     }
     if (page === 19) {
       const chatHistory = [];
-      hydrateStitch('Weather and herd care', card('Ask about routine care',
-        '<form id="care-question">' + field('message', 'Your question', 'text', true) +
-        '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-vet-summary" class="mt-3"></div><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
-      submitForm('care-question', async ({message: question}) => {
-        const data = await api('/ai/climate-chat', {method:'POST',body:{message:question, history: chatHistory.slice(-6), ...Auth.user.location}});
+      const searchIn = $('#symptomSearchInput');
+      const tagsBox = $('#quickSymptomTags');
+      const guardrailCard = searchIn?.closest('section') || searchIn?.parentElement?.parentElement || content;
+      const aiOut = document.createElement('div');
+      aiOut.id = 'care-ai-panel';
+      aiOut.className = 'mt-3 space-y-2';
+      aiOut.innerHTML =
+        '<button type="button" id="ask-herd-ai-btn" class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Ask Herd Care AI</button>' +
+        '<p role="status" id="care-answer" class="whitespace-pre-line text-sm bg-surface-container-low p-3 rounded-xl empty:hidden"></p>' +
+        '<div id="care-vet-summary"></div><div id="care-citations" class="text-xs text-on-surface-variant"></div>';
+      (tagsBox || searchIn)?.insertAdjacentElement('afterend', aiOut);
+      const runCareQuery = async (question) => {
+        const q = String(question || searchIn?.value || '').trim();
+        if (!q) throw new Error('Enter or select a herd care question.');
+        const data = await api('/ai/climate-chat', {method:'POST',body:{message:q, history: chatHistory.slice(-6), ...Auth.user.location}});
         const reply = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
-        chatHistory.push({ role: 'user', text: question }, { role: 'assistant', text: reply });
+        chatHistory.push({ role: 'user', text: q }, { role: 'assistant', text: reply });
         $('#care-answer').textContent = reply;
         const vs = data.vetSummary;
         if (vs && vs.structuredNote) {
@@ -646,18 +656,88 @@
         $('#care-citations').innerHTML = cites.length
           ? '<strong>Sources:</strong> ' + cites.map(c => E(c.source + ' — ' + c.title)).join(' · ')
           : '';
-      });
+      };
+      act($('#ask-herd-ai-btn'), () => runCareQuery());
+      if (searchIn) searchIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('#ask-herd-ai-btn')?.click(); } });
+      all('#quickSymptomTags button').forEach((chip) => act(chip, () => {
+        const txt = chip.textContent.replace(/^\s*\+\s*/, '').trim();
+        if (searchIn) searchIn.value = txt;
+        return runCareQuery(txt);
+      }));
+      all('#speciesTabs button').forEach((tab, idx) => act(tab, () => {
+        all('#speciesTabs button').forEach(b => { b.classList.toggle('bg-primary', b === tab); b.classList.toggle('text-on-primary', b === tab); });
+        all('#speciesCardsContainer > *').forEach((cardEl, cIdx) => { cardEl.hidden = idx !== 0 && cIdx !== idx - 1; });
+      }));
     }
     if (page === 20) {
       const {alerts} = await api('/alerts');
-      hydrateStitch('Disease alerts', alerts.map(a => card(a.disease, summary([['Area',a.area],['Notice',a.precautions?.join(' ')],['Published',day(a.createdAt)]]))).join('') ||
-        card('Alerts', '<p>No advisories have been published.</p>'));
+      bind(/Submit Sick Animal Dossier/i, () => route(6));
+      const cards = all('main section, main article').filter(el => el.querySelector('h2'));
+      const tpl = cards[0]?.cloneNode(true);
+      const host = cards[0]?.parentElement;
+      if (host && tpl) {
+        cards.forEach(c => c.remove());
+        if (!alerts.length) {
+          host.insertAdjacentHTML('beforeend', card('Disease Alerts', '<p class="text-sm text-on-surface-variant">No advisories have been published for your area.</p>'));
+        } else {
+          alerts.forEach(a => {
+            const c = tpl.cloneNode(true);
+            const h2 = c.querySelector('h2');
+            if (h2) h2.textContent = a.disease || a.title || 'Veterinary Advisory';
+            const bodyP = c.querySelector('p');
+            if (bodyP) bodyP.textContent = `${a.area || 'District'} · ${(a.precautions || []).join(' ')} (${day(a.createdAt)})`;
+            c.querySelectorAll('button').forEach(b => {
+              if (/Submit Sick/i.test(b.textContent)) act(b, () => route(6));
+              else if (/Share/i.test(b.textContent)) act(b, () => { navigator.clipboard?.writeText(`${a.disease}: ${(a.precautions || []).join(' ')}`); message('Advisory copied.'); });
+            });
+            host.append(c);
+          });
+        }
+      }
     }
-    if (page === 21 || page === 22) {
-      hydrateStitch(page === 21 ? 'Medicine information' : 'Emergency help',
-        card(page === 21 ? 'Veterinary treatment' : 'Contact veterinary help',
-          '<p>Contact a veterinarian for an assessment and instructions specific to your animal.</p>' +
-          '<a class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm" href="tel:1962">Call 1962</a> ' + jump('Find a vet',18) + jump('Report sick animal',6)), { preserveStatic: true });
+    if (page === 21) {
+      all('#speciesFilterBar button').forEach((btn, idx) => act(btn, () => {
+        const labelEl = $('#activeFilterLabel');
+        if (labelEl) labelEl.textContent = btn.textContent.trim();
+        all('#accordionContainer > *').forEach((item) => {
+          const txt = item.textContent.toLowerCase();
+          const keys = ['', 'cattle', 'goat', 'poultry'];
+          item.hidden = idx > 0 && !txt.includes(keys[idx]);
+        });
+      }));
+      all('#accordionContainer button').forEach((btn) => act(btn, () => {
+        const panel = btn.nextElementSibling || btn.parentElement?.querySelector('div:not(:first-child)');
+        if (panel) panel.classList.toggle('hidden');
+      }));
+    }
+    if (page === 22) {
+      const loc = Auth.user?.location;
+      const q = Number.isFinite(loc?.lat) && Number.isFinite(loc?.lng) ? `?lat=${loc.lat}&lng=${loc.lng}` : '';
+      const [vRes, fRes] = await Promise.allSettled([api('/vets' + q), api('/facilities/nearby' + q + (q ? '&radiusKm=30' : ''))]);
+      const items = [
+        ...((vRes.value?.vets || []).map(v => ({ ...v, kind: 'Verified App Vet' }))),
+        ...((fRes.value?.facilities || []).map(f => ({ ...f, kind: 'Verified Clinic' }))),
+      ].sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)).slice(0, 4);
+      const clinicCards = all('main .rounded-xl.bg-surface-container-lowest.p-space-md');
+      if (clinicCards.length && items.length) {
+        const tpl = clinicCards[0].cloneNode(true);
+        const host = clinicCards[0].parentElement;
+        clinicCards.forEach(c => c.remove());
+        items.forEach(item => {
+          const c = tpl.cloneNode(true);
+          const nameEl = c.querySelector('.font-headline-md');
+          if (nameEl) nameEl.textContent = item.name;
+          const badgeEl = c.querySelector('.uppercase');
+          if (badgeEl) badgeEl.textContent = item.kind;
+          const distP = c.querySelector('p');
+          if (distP) distP.textContent = `${Number.isFinite(item.distanceKm) ? item.distanceKm.toFixed(1) + ' km away · ' : ''}${item.address || item.clinic || ''}`;
+          const dirBtn = c.querySelector('button, a');
+          if (dirBtn && Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
+            act(dirBtn, () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`, '_blank', 'noopener'));
+          }
+          host.append(c);
+        });
+      }
     }
     if (page === 23) {
       const {vet} = await api('/vets/me/profile');

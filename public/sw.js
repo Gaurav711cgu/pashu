@@ -2,7 +2,7 @@
 
 // Cache only the public Farmer app shell and static Google Fonts/Material Symbols.
 // API responses and uploads stay on the network.
-const shellCache = 'pashu-shell-v18';
+const shellCache = 'pashu-shell-v19';
 const fontCache = 'pashu-fonts-v1';
 const fontOrigins = new Set(['https://fonts.googleapis.com', 'https://fonts.gstatic.com']);
 const shellFiles = new Set([
