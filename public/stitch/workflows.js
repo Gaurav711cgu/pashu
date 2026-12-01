@@ -220,8 +220,15 @@
         if (n.id !== 'pm-bottom-nav' && !/Continue|Submit|Review|Skip/i.test(n.textContent || '')) n.remove();
       });
       document.getElementById('pm-bottom-nav')?.remove();
+      const hdr = $('header');
+      if (hdr && page >= 5 && page <= 22) {
+        hdr.querySelectorAll('nav, .overflow-x-auto').forEach(el => el.remove());
+      }
       const mainEl = $('main');
-      if (mainEl) mainEl.style.paddingBottom = '9rem';
+      if (mainEl) {
+        mainEl.style.paddingBottom = '9rem';
+        if (hdr) mainEl.style.paddingTop = Math.max(72, Math.ceil(hdr.getBoundingClientRect().height) + 12) + 'px';
+      }
       all('[class*="bottom-0"]').forEach(el => {
         if (el.id !== 'pm-bottom-nav' && (el.tagName !== 'NAV' || /Continue|Submit|Review|Skip/i.test(el.textContent || ''))) {
           el.style.bottom = '62px';
