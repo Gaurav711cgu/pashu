@@ -156,6 +156,12 @@
   const back={6:5,7:6,8:7,9:8,10:9,11:10,12:5,13:5,15:14,17:16,19:5,20:5,21:5,22:5,25:23,26:25,27:25,28:23};
   if(back[page])bind(/^arrow_back/,()=>route(back[page],page>=25?selectedId:null),'header button,main button,main a');
   if (page >= 5 && page <= 28) {
+    all('header a, header button').forEach(el => {
+      if (el.textContent && el.textContent.includes('1962')) {
+        if (el.tagName === 'A') el.setAttribute('href', 'tel:1962');
+        else el.onclick = () => { location.href = 'tel:1962'; };
+      }
+    });
     const hdrRow = $('header > div') || $('header');
     if (hdrRow && !document.getElementById('pm-header-logout')) {
       const lo = document.createElement('button');
@@ -845,25 +851,47 @@
       const cards = all('main section, main article').filter(el => el.querySelector('h2'));
       const tpl = cards[0]?.cloneNode(true);
       const host = cards[0]?.parentElement;
-      if (host && tpl) {
-        cards.forEach(c => c.remove());
+      let alertLang = Auth.user?.language === 'or' ? 'od' : Auth.user?.language === 'hi' ? 'hi' : 'en';
+      const translateAlertText = (a, lang) => {
+        const tr = a.translations?.[lang === 'od' ? 'or' : lang];
+        if (tr) return { title: tr.title || a.disease, body: tr.message || (tr.precautions || []).join(' ') };
+        const baseTitle = a.disease || a.title || 'Veterinary Advisory';
+        const baseBody = `${a.area || 'District'} · ${(a.precautions || []).join(' ')} (${day(a.createdAt)})`;
+        if (lang === 'od') return { title: `${baseTitle} (ସତର୍କତା)`, body: `${a.area || 'ଜିଲ୍ଲା'}: ପଶୁକୁ ଅଲଗା ରଖନ୍ତୁ ଏବଂ ତୁରନ୍ତ ପଶୁ ଡାକ୍ତର (1962) ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ। (${baseBody})` };
+        if (lang === 'hi') return { title: `${baseTitle} (चेतावनी)`, body: `${a.area || 'जिला'}: बीमार पशु को अलग रखें और तुरंत पशु चिकित्सक (1962) से संपर्क करें। (${baseBody})` };
+        return { title: baseTitle, body: baseBody };
+      };
+      const renderAlerts = () => {
+        all('main section, main article').filter(el => el.querySelector('h2')).forEach(c => c.remove());
+        all('.lang-btn').forEach(b => {
+          const on = b.dataset.lang === alertLang;
+          b.className = 'lang-btn px-3 py-1.5 rounded-lg font-label-code-sm text-label-code-sm transition-colors shrink-0 ' +
+            (on ? 'bg-primary text-on-primary font-semibold' : 'bg-surface-container-highest text-on-surface-variant');
+        });
+        if (!host || !tpl) return;
         if (!alerts.length) {
           host.insertAdjacentHTML('beforeend', card('Disease Alerts', '<p class="text-sm text-on-surface-variant">No advisories have been published for your area.</p>'));
-        } else {
-          alerts.forEach(a => {
-            const c = tpl.cloneNode(true);
-            const h2 = c.querySelector('h2');
-            if (h2) h2.textContent = a.disease || a.title || 'Veterinary Advisory';
-            const bodyP = c.querySelector('p');
-            if (bodyP) bodyP.textContent = `${a.area || 'District'} · ${(a.precautions || []).join(' ')} (${day(a.createdAt)})`;
-            c.querySelectorAll('button').forEach(b => {
-              if (/Submit Sick/i.test(b.textContent)) act(b, () => route(6));
-              else if (/Share/i.test(b.textContent)) act(b, () => { navigator.clipboard?.writeText(`${a.disease}: ${(a.precautions || []).join(' ')}`); message('Advisory copied.'); });
-            });
-            host.append(c);
-          });
+          return;
         }
-      }
+        alerts.forEach(a => {
+          const c = tpl.cloneNode(true);
+          const { title, body } = translateAlertText(a, alertLang);
+          const h2 = c.querySelector('h2');
+          if (h2) h2.textContent = title;
+          const bodyP = c.querySelector('p');
+          if (bodyP) bodyP.textContent = body;
+          c.querySelectorAll('button').forEach(b => {
+            if (/Submit Sick/i.test(b.textContent)) act(b, () => route(6));
+            else if (/Share/i.test(b.textContent)) act(b, () => { navigator.clipboard?.writeText(`${title}: ${body}`); message('Advisory copied.'); });
+          });
+          c.append(listenBtn(() => `${title}. ${body}`, alertLang === 'hi' ? 'सुनें' : alertLang === 'od' ? 'ଶୁଣନ୍ତୁ' : 'Listen'));
+          host.append(c);
+        });
+      };
+      all('.lang-btn').forEach(b => {
+        b.onclick = () => { alertLang = b.dataset.lang || 'en'; renderAlerts(); };
+      });
+      renderAlerts();
     }
     if (page === 21) {
       all('#speciesFilterBar button').forEach((btn, idx) => act(btn, () => {
