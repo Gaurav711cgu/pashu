@@ -143,7 +143,7 @@ Copy `.env.example` to `.env` (**never commit `.env` or paste real keys into Git
 | `PORT` / `HOST` | `8080` / `0.0.0.0` | No | HTTP server bind address |
 | `APP_MODE` | `live` (`live` \| `demo`) | No | `live` starts clean & fails closed on OTP; `demo` uses `db.demo.json` |
 | `AI_PROVIDER` | `gemini` (`gemini` \| `openai` \| `anthropic`) | No | Optional LLM for `POST /api/ai/climate-chat` |
-| `AI_MODEL` | `gemini-1.5-flash` | No | Model name for chosen LLM provider |
+| `AI_MODEL` | `gemini-2.5-flash` | No | Model name for chosen LLM provider |
 | `GEMINI_API_KEY` | *(generate your own)* | **Optional** | Get a free key at [Google AI Studio](https://aistudio.google.com/apikey) and paste into `.env`. Falls back to local weather rules if blank. |
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | *(leave blank if using Gemini)* | No | Alternative LLM providers |
 | `PHOTO_REVIEW_PROVIDER` | `ollama` (`ollama` \| `convnext`) | No | Selects local Ollama vision or ConvNeXt-Tiny classifier |

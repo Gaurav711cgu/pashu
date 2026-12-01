@@ -158,13 +158,16 @@ async function tryAnthropic(prompt, opts = {}) {
 async function tryGemini(prompt, opts = {}) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  const model = opts.model || process.env.AI_MODEL || 'gemini-1.5-flash';
+  const model = opts.model || process.env.AI_MODEL || 'gemini-2.5-flash';
   const maxTokens = Number.isFinite(opts.maxTokens) ? opts.maxTokens : 400;
   const timeoutMs = Number.isFinite(opts.timeoutMs) ? opts.timeoutMs : 8000;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
   const payload = {
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { maxOutputTokens: maxTokens },
+    generationConfig: {
+      maxOutputTokens: Math.max(maxTokens, 512),
+      ...(model.includes('2.5') || model.includes('3') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+    },
   };
   if (opts.system) {
     payload.systemInstruction = { parts: [{ text: String(opts.system) }] };
