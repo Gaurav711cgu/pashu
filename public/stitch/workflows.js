@@ -233,7 +233,21 @@
       [blocks[3],blocks[4],blocks[7]].forEach(b=>b.remove());
       const district=$('#districtSelect'); const input=document.createElement('input');input.id=district.id;input.className=district.className;district.replaceWith(input);
       const stateEl = document.getElementById('stateInput');
-      if (stateEl) { stateEl.removeAttribute('readonly'); stateEl.classList.remove('cursor-not-allowed'); }
+      if (stateEl) {
+        const states = [
+          'Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana',
+          'Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur',
+          'Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana',
+          'Tripura','Uttar Pradesh','Uttarakhand','West Bengal',
+          'Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi',
+          'Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry',
+        ];
+        const sel = document.createElement('select');
+        sel.id = stateEl.id;
+        sel.className = stateEl.className.replace('cursor-not-allowed', '');
+        sel.innerHTML = states.map((s) => `<option value="${s}">${s}</option>`).join('');
+        stateEl.replaceWith(sel);
+      }
       for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) document.getElementById(id).value=draft[key] || (key==='state' ? 'Odisha' : '');
       $('#coordsDisplay').textContent=Number.isFinite(draft.lat)?draft.lat.toFixed(4)+', '+draft.lng.toFixed(4):'No coordinates selected';
       act($('#gpsBtn'), () => new Promise((resolve, reject) => {
