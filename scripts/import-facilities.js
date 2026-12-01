@@ -145,15 +145,15 @@ if (require.main === module) {
   const mode = args.includes('--demo') ? 'demo' : resolveMode();
   const dbPath = resolveDbPath(mode);
 
-  if (isServerRunning(path.dirname(dbPath))) {
+  if (isServerRunning(dbPath).running) {
     console.error('Stop the running server (Ctrl+C) before bulk-importing into data/db.json so changes are not overwritten.');
     process.exit(1);
   }
 
   const parsed = parseInputFile(path.resolve(fileArg), defaultType);
-  const store = initStore({ mode, dbFile: dbPath });
-  const summary = importFacilitiesIntoDb(store.db, parsed);
-  saveSync(store.db, dbPath);
+  const db = initStore({ mode, dbFile: dbPath, registerSignals: false });
+  const summary = importFacilitiesIntoDb(db, parsed);
+  saveSync(db, dbPath);
   console.log(`Imported ${summary.added} facilities (${summary.skipped} skipped/duplicate). Total in DB: ${summary.total}`);
 }
 
