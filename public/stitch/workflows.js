@@ -48,12 +48,12 @@
     clearTimeout(el.timer);
     el.timer = setTimeout(() => el.remove(), 7000);
   }
-  const card = (heading, inner) => '<section class="bg-surface-container-lowest p-4 rounded-xl shadow-sm space-y-3"><h2 class="text-primary font-bold">' + E(heading) + '</h2>' + inner + '</section>';
-  const button = (text, action) => '<button type="button" data-action="' + E(action) + '" class="bg-primary-container text-on-primary rounded-lg px-4 py-3 font-semibold">' + E(text) + '</button>';
-  const field = (name,title,type='text',required=false) => '<label class="block font-semibold">' + E(title) + '<input class="block w-full bg-surface-container-low rounded-lg p-3" name="' + E(name) + '" type="' + E(type) + '"' + (required?' required':'') + '></label>';
-  const summary = entries => entries.filter(([,v])=>v!==null && v!==undefined && v!=='').map(([k,v])=>'<p><strong>'+E(k)+'</strong> '+E(v)+'</p>').join('');
+  const card = (heading, inner) => '<section class="bg-surface-container-lowest border border-outline-variant/40 p-5 rounded-2xl shadow-sm space-y-3"><h2 class="text-primary font-bold text-base border-b border-outline-variant/25 pb-2">' + E(heading) + '</h2>' + inner + '</section>';
+  const button = (text, action) => '<button type="button" data-action="' + E(action) + '" class="bg-primary text-on-primary hover:opacity-95 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all">' + E(text) + '</button>';
+  const field = (name,title,type='text',required=false) => '<label class="block text-sm font-semibold text-on-surface mb-2">' + E(title) + '<input class="mt-1 block w-full bg-surface-container-low border border-outline-variant/50 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" name="' + E(name) + '" type="' + E(type) + '"' + (required?' required':'') + '></label>';
+  const summary = entries => '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">' + entries.filter(([,v])=>v!==null && v!==undefined && v!=='').map(([k,v])=>'<div class="bg-surface-container-low p-2.5 rounded-lg"><div class="text-xs font-semibold uppercase text-on-surface-variant">'+E(k)+'</div><div class="font-medium text-on-surface mt-0.5">'+E(v)+'</div></div>').join('') + '</div>';
   const action = (key, fn) => all('[data-action="'+key+'"]').forEach(el=>act(el,fn));
-  const jump = (title,n,id) => '<a class="inline-block underline font-semibold text-primary p-2" href="/stitch/'+String(n).padStart(2,'0')+'.html'+(id?'?id='+encodeURIComponent(id):'')+'">'+E(title)+'</a>';
+  const jump = (title,n,id) => '<a class="inline-flex items-center gap-1 rounded-xl bg-surface-container hover:bg-surface-container-high font-semibold text-primary text-sm px-3.5 py-2 transition-colors" href="/stitch/'+String(n).padStart(2,'0')+'.html'+(id?'?id='+encodeURIComponent(id):'')+'">'+E(title)+'</a>';
   function replace(title, html, { keepBlocks = 1 } = {}) {
     if (keepBlocks > 0 && blocks.length > keepBlocks) {
       for (const el of blocks.slice(keepBlocks)) el.remove();
@@ -117,7 +117,7 @@
     u.searchParams.set('destination', `${destLat},${destLng}`);
     return '<a class="inline-block underline font-semibold text-primary p-2" target="_blank" rel="noopener noreferrer" href="' + E(u.toString()) + '">' + E(labelText) + '</a>';
   };
-  const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptom-based priority',r.riskLevel],['Reported',day(r.reportedAt)]])+jump('View case',dest,r.id))).join('') || card('Cases','<p>No cases found.</p>');
+  const listCases = (reports, dest) => reports.map(r=>card(label(r.animalType)+' · '+label(r.status), summary([['AI Provisional', r.diseasePrediction], ['Location',[r.village,r.district].filter(Boolean).join(', ')], ['Urgency',label(r.riskLevel)], ['Reported',day(r.reportedAt)]])+'<div class="pt-1">'+jump('View case',dest,r.id)+'</div>')).join('') || card('Cases','<p class="text-sm text-on-surface-variant">No cases found.</p>');
   const bind = (regex,fn,scope='button,a') => all(scope).filter(x=>regex.test(x.textContent.trim())).forEach(x=>act(x,fn));
   async function logout() {
     await request('/auth/logout',{method:'POST'});
@@ -488,7 +488,7 @@
       const chatHistory = [];
       hydrateStitch('Weather and herd care', card('Ask about routine care',
         '<form id="care-question">' + field('message', 'Your question', 'text', true) +
-        '<button class="underline">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-vet-summary" class="mt-3"></div><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
+        '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-vet-summary" class="mt-3"></div><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
       submitForm('care-question', async ({message: question}) => {
         const data = await api('/ai/climate-chat', {method:'POST',body:{message:question, history: chatHistory.slice(-6), ...Auth.user.location}});
         const reply = data.reply || data.response || data.answer || 'Guidance is currently unavailable.';
@@ -527,7 +527,7 @@
       hydrateStitch(page === 21 ? 'Medicine information' : 'Emergency help',
         card(page === 21 ? 'Veterinary treatment' : 'Contact veterinary help',
           '<p>Contact a veterinarian for an assessment and instructions specific to your animal.</p>' +
-          '<a class="underline" href="tel:1962">Call 1962</a> ' + jump('Find a vet',18) + jump('Report sick animal',6)), { preserveStatic: true });
+          '<a class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm" href="tel:1962">Call 1962</a> ' + jump('Find a vet',18) + jump('Report sick animal',6)), { preserveStatic: true });
     }
     if (page === 23) {
       const {vet} = await api('/vets/me/profile');
@@ -566,7 +566,7 @@
         '<label>Species <select name="animalType">' +
         ['cow','buffalo','goat','sheep','pig','poultry'].map(species => '<option>'+species+'</option>').join('') +
         '</select></label>' + field('otherSymptomText','Symptoms described','text',true) + field('village','Village') +
-        field('district','District') + '<button class="underline">Save report</button></form></details>' : '';
+        field('district','District') + '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save report</button></form></details>' : '';
       if ($('#phone-in-report')) submitForm('phone-in-report', async (body) => {
         const {report} = await api('/reports/phone-in',{method:'POST',body:{...body,symptoms:['other']}});
         route(25,report.id);
@@ -662,7 +662,7 @@
             '<label class="block mt-2">Confirmed diagnosis (for clinical feedback loop)<input list="diag-options" name="confirmedDiagnosis" maxlength="120" class="block w-full rounded bg-surface-container-low p-3" placeholder="e.g. Mastitis, FMD, LSD, Heat Stress, Wound" value="' + esc(report.confirmedDiagnosis || '') + '"></label>' +
             '<datalist id="diag-options"><option value="Foot-and-Mouth Disease (FMD)"><option value="Lumpy Skin Disease (LSD)"><option value="Mastitis / Udder Infection"><option value="Hemorrhagic Septicemia (HS)"><option value="Peste des Petits Ruminants (PPR)"><option value="Bloat / Digestive"><option value="Heat Stress"><option value="Trauma / Wound"><option value="No infectious disease found"></datalist>'
           : '<label class="block">Veterinarian’s instructions<textarea maxlength="2000" class="block w-full rounded bg-surface-container-low p-3" name="clinicalNote" required></textarea></label>') +
-        '<button class="underline">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id), { preserveStatic: !closure });
+        '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id), { preserveStatic: !closure });
       submitForm('case-note', async (body) => {
         if (closure && !body.confirmedDiagnosis) delete body.confirmedDiagnosis;
         await api(endpoint,{method:'PATCH',body:{...body,status:closure?'resolved':'visited'}});
@@ -673,7 +673,7 @@
       hydrateStitch('Publish advisory', card('Veterinary advisory',
         '<form id="alert-form">'+field('title','Advisory title','text',true)+field('disease','Condition or concern','text',true)+field('area','Area','text',true)+field('message','Public message','text',true)+
         '<label>Severity <select name="severity"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
-        '<button class="underline">Publish</button></form>')+jump('Triage queue',23), { preserveStatic: true });
+        '<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Publish</button></form>')+jump('Triage queue',23), { preserveStatic: true });
       submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
     }
     if (page >= 29 && page <= 36) {
@@ -747,7 +747,7 @@
       }
       hydrateStitch('Credential review',card(vet.name,summary([['Status',vet.verificationStatus],['Qualification',vet.qualification],['License',vet.licenseNumber],['Clinic',vet.clinic],['Address',vet.address]])+
         '<form id="vet-review"><label>Decision <select name="status"><option value="">Select</option><option>verified</option><option>rejected</option><option>pending</option></select></label> '+
-        field('reason','Review note')+'<button class="underline">Save decision</button></form>')+jump('Verification queue',30));
+        field('reason','Review note')+'<button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save decision</button></form>')+jump('Verification queue',30));
       $('#vet-review select').required = true;
       submitForm('vet-review',async body=>{await request(endpoint+'/status',{method:'PATCH',body});route(30);});
     }
@@ -760,7 +760,7 @@
     if (page === 33) {
       const {facilities} = await request('/admin/facilities');
       hydrateStitch('Facilities registry',card('Add a clinic','<form id="facility-form">'+field('name','Clinic name','text',true)+field('address','Address','text',true)+field('phone','Phone')+
-        field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button class="underline">Save clinic</button></form>')+
+        field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button class="bg-primary text-on-primary rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm">Save clinic</button></form>')+
         facilities.map(f=>card(f.name,summary([['Address',f.address],['Type',f.type],['Phone',f.phone]]))).join(''));
       submitForm('facility-form',async body=>{await request('/admin/facilities',{method:'POST',body});route(33);});
     }
