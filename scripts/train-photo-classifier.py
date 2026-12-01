@@ -15,12 +15,19 @@ from pathlib import Path
 import timm
 import torch
 import torch.nn as nn
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms as T
 
-CLASSES = ["no_clear_finding", "visible_swelling", "visible_wound"]
+CLASSES = ["no_clear_finding", "visible_swelling", "visible_wound", "unclear"]
 CLASS_TO_IDX = {c: i for i, c in enumerate(CLASSES)}
+
+
+def degrade_to_unclear(img, seed_idx=0):
+    rng = random.Random(seed_idx)
+    blurred = img.filter(ImageFilter.GaussianBlur(radius=rng.uniform(9.0, 14.0)))
+    bright = ImageEnhance.Brightness(blurred).enhance(rng.choice([0.22, 0.28, 2.6]))
+    return ImageEnhance.Contrast(bright).enhance(0.45)
 
 
 class ManifestDataset(Dataset):
@@ -35,6 +42,8 @@ class ManifestDataset(Dataset):
     def __getitem__(self, idx):
         row = self.rows[idx]
         img = Image.open(self.root_dir / row["image"]).convert("RGB")
+        if row.get("degradeUnclear"):
+            img = degrade_to_unclear(img, idx)
         return self.transform(img), CLASS_TO_IDX[row["expected"]]
 
 
@@ -107,6 +116,17 @@ def main():
     train_all = [r for r in rows if r["split"] == "train"]
     test_rows = [r for r in rows if r["split"] == "test"]
     train_rows, val_rows = split_train_val_by_farm_group(train_all)
+
+    def with_unclear_subset(split_rows, stride=4):
+        out = list(split_rows)
+        for idx, r in enumerate(split_rows):
+            if idx % stride == 0:
+                out.append({**r, "expected": "unclear", "degradeUnclear": True})
+        return out
+
+    train_rows = with_unclear_subset(train_rows, stride=4)
+    val_rows = with_unclear_subset(val_rows, stride=4)
+    test_rows = with_unclear_subset(test_rows, stride=4)
 
     norm = T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
     tr_tf = T.Compose([

@@ -6,6 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { createApp } = require('../../server');
 const { retrieveKnowledge, sanitizeHistory } = require('../../ai/husbandryKnowledge');
+const { DISEASE_WEIGHTS, loadCalibratedWeights } = require('../../ai/triageEngine');
+const { calibrateFromReports } = require('../../scripts/calibrate-triage');
 
 async function reqJson(baseUrl, pathname, { method = 'GET', token, body } = {}) {
   const headers = {};
@@ -34,6 +36,21 @@ test('ICAR/DAHD husbandryKnowledge retrieves grounded citations and sanitizes hi
   ]);
   assert.equal(cleaned.length, 2);
   assert.ok(!cleaned[0].text.includes('<farmer_input>'));
+});
+
+test('calibrateFromReports computes empirical weights from confirmedDiagnosis outcomes', () => {
+  const cal = calibrateFromReports(
+    [
+      { confirmedDiagnosis: 'Foot-and-Mouth Disease (FMD)', symptoms: ['fever', 'mouth_blisters', 'limping'] },
+      { confirmedDiagnosis: 'Foot-and-Mouth Disease (FMD)', symptoms: ['fever', 'salivation'] },
+    ],
+    DISEASE_WEIGHTS
+  );
+  assert.equal(cal.sampleCount, 2);
+  assert.ok(cal.diseasesCalibrated.includes('FMD'));
+  assert.ok(Number.isFinite(cal.weights.FMD.fever));
+  assert.equal(loadCalibratedWeights(cal.weights), true);
+  loadCalibratedWeights(DISEASE_WEIGHTS);
 });
 
 test('confirmedDiagnosis, climate-chat citations, and Email OTP fail-closed/live flow', async () => {

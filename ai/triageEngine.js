@@ -6,6 +6,8 @@
  * extraction, red-flag invariant, biological plausibility check, and climate context.
  */
 
+const fs = require('fs');
+const path = require('path');
 const nlpParser = require('./nlpSymptomParser');
 const liveContextService = require('./liveContextService');
 
@@ -283,7 +285,7 @@ function assessRisk(symptoms = [], duration = 'today', context = {}) {
   const matchedMap = {};
   const hasMammarySignal = syms.some((s) => ['swollen_udder', 'hard_udder', 'less_milk', 'milk_changes'].includes(s));
 
-  for (const [disease, weights] of Object.entries(DISEASE_WEIGHTS)) {
+  for (const [disease, weights] of Object.entries(ACTIVE_WEIGHTS)) {
     const gate = SPECIES_GATE[disease];
     if (gate && species && !gate.includes(species)) {
       scores[disease] = 0;
@@ -463,4 +465,34 @@ function assessRisk(symptoms = [], duration = 'today', context = {}) {
   return result;
 }
 
-module.exports = { assessRisk };
+let ACTIVE_WEIGHTS = DISEASE_WEIGHTS;
+
+function loadCalibratedWeights(customWeightsOrPath) {
+  try {
+    if (customWeightsOrPath && typeof customWeightsOrPath === 'object') {
+      ACTIVE_WEIGHTS = customWeightsOrPath;
+      return true;
+    }
+    const calPath = path.resolve(
+      typeof customWeightsOrPath === 'string'
+        ? customWeightsOrPath
+        : path.join(__dirname, '..', 'data', 'triage_calibration.json')
+    );
+    if (!fs.existsSync(calPath)) {
+      ACTIVE_WEIGHTS = DISEASE_WEIGHTS;
+      return false;
+    }
+    const parsed = JSON.parse(fs.readFileSync(calPath, 'utf8'));
+    if (parsed && parsed.weights && typeof parsed.weights === 'object') {
+      ACTIVE_WEIGHTS = parsed.weights;
+      return true;
+    }
+  } catch {
+    ACTIVE_WEIGHTS = DISEASE_WEIGHTS;
+  }
+  return false;
+}
+
+loadCalibratedWeights();
+
+module.exports = { assessRisk, DISEASE_WEIGHTS, loadCalibratedWeights };

@@ -75,6 +75,24 @@
     }
     content.innerHTML = '<h1 class="text-primary font-bold text-2xl">'+E(title)+'</h1>'+html;
   }
+  function hydrateStitch(title, html, { preserveStatic = false } = {}) {
+    const h1 = content.querySelector('h1');
+    if (h1 && title) h1.textContent = title;
+    const host = blocks.length > 1 ? content : (blocks[0] || content);
+    const children = Array.from(host.children).filter((el) => el.id !== 'stitch-live-panel');
+    if (!preserveStatic && children.length > 1) {
+      for (const el of children.slice(1)) el.hidden = true;
+    }
+    let panel = document.getElementById('stitch-live-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'stitch-live-panel';
+      panel.className = 'space-y-4 mt-4';
+      if (children[0]) children[0].insertAdjacentElement('afterend', panel);
+      else host.appendChild(panel);
+    }
+    panel.innerHTML = html;
+  }
   const submitForm = (id,fn) => {
     const form = document.getElementById(id);
     form.onsubmit = async e => {
@@ -272,7 +290,7 @@
         try { vetOrigin = (await api('/vets/me/profile')).vet || {}; } catch {}
       }
       const gmapsLink = mapsDirLink(r.lat, r.lng, vetOrigin.lat, vetOrigin.lng, 'Navigate in Google Maps');
-      replace(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Confirmed diagnosis',r.confirmedDiagnosis],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+gmapsLink+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
+      hydrateStitch(title,card(r.animalType+' · '+label(r.status),summary([['Reference',r.id],['Farmer',r.farmerName],['Location',[r.village,r.district].filter(Boolean).join(', ')],['Symptoms',(r.symptoms||[]).map(label).join(', ')],['Observations',r.otherSymptomText],['Duration',label(r.duration)],['Symptom-based priority',r.riskLevel],['Confirmed diagnosis',r.confirmedDiagnosis],['Assigned veterinarian',r.assignedVetName],['Veterinary instructions',r.clinicalNote?.text]]))+card('Next steps',(r.precautions||[]).map(t=>'<p>'+E(t)+'</p>').join(''))+photoPanel+card('Case timeline',(r.statusHistory||[]).map(h=>'<p>'+E(day(h.at)+' · '+label(h.status))+'</p>').join(''))+(page>=23?card('Case actions',button('Assign to me','assign-self')+gmapsLink+jump('Review case',26,r.id)+jump('Issue advisory',27,r.id)+jump('Close case',28,r.id)+jump('Queue',23)):card('Care and follow-up',jump('Find vet',18)+jump('Emergency help',22)+jump('My cases',14)+jump('Home',5))));
       action('view-photo', async () => {
         const response = await fetch(uploaded, {headers:{Authorization:'Bearer '+Auth.token}});
         if (!response.ok) throw new Error('Could not load the case photo.');
@@ -294,7 +312,7 @@
     }
     if(page===13){
       const pending=read(outbox(),[],localStorage);
-      replace(pending.length?'Saved on this phone':'Outbox',card('Awaiting sync',E(pending.length)+' reports. '+button('Sync now','sync'))+jump('My cases',14)+jump('Home',5));action('sync',sync);
+      hydrateStitch(pending.length?'Saved on this phone':'Outbox',card('Awaiting sync',E(pending.length)+' reports. '+button('Sync now','sync'))+jump('My cases',14)+jump('Home',5));action('sync',sync);
     }
     if(page===14){
       const {reports, offline}=await api('/reports').catch((error) => {
@@ -302,7 +320,7 @@
         return {reports:[], offline:true};
       });
       const pending=read(outbox(),[],localStorage);
-      replace('My cases',card('Case status',button('All','all')+' '+button('Active','active')+' '+button('Resolved','resolved')+' '+jump('Outbox ('+pending.length+')',13))+'<div id="report-list"></div>'+button('Report sick animal','new'));
+      hydrateStitch('My cases',card('Case status',button('All','all')+' '+button('Active','active')+' '+button('Resolved','resolved')+' '+jump('Outbox ('+pending.length+')',13))+'<div id="report-list"></div>'+button('Report sick animal','new'));
       const render = key => {
         const list = $('#report-list');
         if (offline) list.textContent = 'Reconnect to view submitted cases. Unsent reports are in the outbox.';
@@ -312,7 +330,7 @@
     }
     if(page===16){
       const {animals}=await api('/animals');
-      replace('My herd',jump('Add animal',17)+animals.map((a,i)=>card(a.animalName||a.animalType,summary([['Species',a.animalType],['Tag',a.pashuAadhaarTag],['Age',a.age]])+button('Report sickness','animal-'+i))).join('')+(animals.length?'':card('Herd registry','Add your first animal.')));
+      hydrateStitch('My herd',jump('Add animal',17)+animals.map((a,i)=>card(a.animalName||a.animalType,summary([['Species',a.animalType],['Tag',a.pashuAadhaarTag],['Age',a.age]])+button('Report sickness','animal-'+i))).join('')+(animals.length?'':card('Herd registry','Add your first animal.')));
       animals.forEach((a,i)=>action('animal-'+i,()=>newReport(a)));
     }
     if(page===17){
@@ -326,7 +344,7 @@
     }
     if (page === 19) {
       const chatHistory = [];
-      replace('Weather and herd care', card('Ask about routine care',
+      hydrateStitch('Weather and herd care', card('Ask about routine care',
         '<form id="care-question">' + field('message', 'Your question', 'text', true) +
         '<button class="underline">Get guidance</button></form><p role="status" id="care-answer" class="whitespace-pre-line mt-2"></p><div id="care-vet-summary" class="mt-3"></div><div id="care-citations" class="text-xs text-on-surface-variant mt-2"></div>') + jump('Home', 5));
       submitForm('care-question', async ({message: question}) => {
@@ -360,14 +378,14 @@
     }
     if (page === 20) {
       const {alerts} = await api('/alerts');
-      replace('Disease alerts', alerts.map(a => card(a.disease, summary([['Area',a.area],['Notice',a.precautions?.join(' ')],['Published',day(a.createdAt)]]))).join('') ||
+      hydrateStitch('Disease alerts', alerts.map(a => card(a.disease, summary([['Area',a.area],['Notice',a.precautions?.join(' ')],['Published',day(a.createdAt)]]))).join('') ||
         card('Alerts', '<p>No advisories have been published.</p>'));
     }
     if (page === 21 || page === 22) {
-      replace(page === 21 ? 'Medicine information' : 'Emergency help',
+      hydrateStitch(page === 21 ? 'Medicine information' : 'Emergency help',
         card(page === 21 ? 'Veterinary treatment' : 'Contact veterinary help',
           '<p>Contact a veterinarian for an assessment and instructions specific to your animal.</p>' +
-          '<a class="underline" href="tel:1962">Call 1962</a> ' + jump('Find a vet',18) + jump('Report sick animal',6)));
+          '<a class="underline" href="tel:1962">Call 1962</a> ' + jump('Find a vet',18) + jump('Report sick animal',6)), { preserveStatic: true });
     }
     if (page === 23) {
       const {vet} = await api('/vets/me/profile');
@@ -460,7 +478,7 @@
       const [{reports},{vet}] = await Promise.all([api('/reports'),api('/vets/me/profile')]);
       const pinned = reports.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng) && r.status !== 'resolved');
       const haveStart = Number.isFinite(vet.lat) && Number.isFinite(vet.lng);
-      replace('Field route', '<div id="field-map" style="height:340px" aria-label="Case location map"></div>' +
+      hydrateStitch('Field route', '<div id="field-map" style="height:340px" aria-label="Case location map"></div>' +
         (haveStart ? button('Estimate route from clinic','calculate-route') : '<p>Save your clinic pin to estimate a route.</p>') +
         '<div id="route-list"></div>' + jump('Triage queue',23));
       const map = L.map('field-map').setView(haveStart ? [vet.lat,vet.lng] : [21,85], 6);
@@ -495,14 +513,14 @@
       const endpoint = '/reports/' + encodeURIComponent(selectedId);
       const {report} = await api(endpoint);
       const closure = page === 28;
-      replace(closure ? 'Case closure' : 'Treatment record', card(label(report.animalType),
+      hydrateStitch(closure ? 'Case closure' : 'Treatment record', card(label(report.animalType),
         summary([['Status',label(report.status)],['Confirmed diagnosis',report.confirmedDiagnosis],['Veterinary instructions',report.clinicalNote?.text]]) +
         '<form id="case-note">' + (closure
           ? '<p>Resolve this case after completing the veterinary review.</p>' +
             '<label class="block mt-2">Confirmed diagnosis (for clinical feedback loop)<input list="diag-options" name="confirmedDiagnosis" maxlength="120" class="block w-full rounded bg-surface-container-low p-3" placeholder="e.g. Mastitis, FMD, LSD, Heat Stress, Wound" value="' + esc(report.confirmedDiagnosis || '') + '"></label>' +
             '<datalist id="diag-options"><option value="Foot-and-Mouth Disease (FMD)"><option value="Lumpy Skin Disease (LSD)"><option value="Mastitis / Udder Infection"><option value="Hemorrhagic Septicemia (HS)"><option value="Peste des Petits Ruminants (PPR)"><option value="Bloat / Digestive"><option value="Heat Stress"><option value="Trauma / Wound"><option value="No infectious disease found"></datalist>'
           : '<label class="block">Veterinarian’s instructions<textarea maxlength="2000" class="block w-full rounded bg-surface-container-low p-3" name="clinicalNote" required></textarea></label>') +
-        '<button class="underline">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id));
+        '<button class="underline">' + (closure?'Resolve case':'Save treatment record') + '</button></form>')+jump('Return to case',25,report.id), { preserveStatic: !closure });
       submitForm('case-note', async (body) => {
         if (closure && !body.confirmedDiagnosis) delete body.confirmedDiagnosis;
         await api(endpoint,{method:'PATCH',body:{...body,status:closure?'resolved':'visited'}});
@@ -510,10 +528,10 @@
       });
     }
     if (page === 27) {
-      replace('Publish advisory', card('Veterinary advisory',
+      hydrateStitch('Publish advisory', card('Veterinary advisory',
         '<form id="alert-form">'+field('title','Advisory title','text',true)+field('disease','Condition or concern','text',true)+field('area','Area','text',true)+field('message','Public message','text',true)+
         '<label>Severity <select name="severity"><option>low</option><option selected>moderate</option><option>high</option><option>critical</option></select></label> '+
-        '<button class="underline">Publish</button></form>')+jump('Triage queue',23));
+        '<button class="underline">Publish</button></form>')+jump('Triage queue',23), { preserveStatic: true });
       submitForm('alert-form',async body=>{ await api('/alerts',{method:'POST',body:{...body,precautions:[body.message]}});route(23); });
     }
     if (page >= 29 && page <= 36) {
@@ -585,7 +603,7 @@
         const h1 = blocks[0].querySelector('h1');
         if (h1) h1.textContent = vet.name || 'Credential review';
       }
-      replace('Credential review',card(vet.name,summary([['Status',vet.verificationStatus],['Qualification',vet.qualification],['License',vet.licenseNumber],['Clinic',vet.clinic],['Address',vet.address]])+
+      hydrateStitch('Credential review',card(vet.name,summary([['Status',vet.verificationStatus],['Qualification',vet.qualification],['License',vet.licenseNumber],['Clinic',vet.clinic],['Address',vet.address]])+
         '<form id="vet-review"><label>Decision <select name="status"><option value="">Select</option><option>verified</option><option>rejected</option><option>pending</option></select></label> '+
         field('reason','Review note')+'<button class="underline">Save decision</button></form>')+jump('Verification queue',30));
       $('#vet-review select').required = true;
@@ -594,19 +612,19 @@
     if (page === 32) {
       const [{reports},{alerts}] = await Promise.all([request('/reports'),request('/alerts')]);
       const report = selectedId && reports.find(row=>row.id===selectedId);
-      replace('Reports and alerts',report ? card(label(report.animalType),summary([['Case',report.id],['Status',report.status],['Location',report.village],['Symptoms',report.symptoms?.map(label).join(', ')]]))+jump('All reports',32)
+      hydrateStitch('Reports and alerts',report ? card(label(report.animalType),summary([['Case',report.id],['Status',report.status],['Location',report.village],['Symptoms',report.symptoms?.map(label).join(', ')]]))+jump('All reports',32)
         : listCases(reports,32) + alerts.map(a=>card(a.disease,summary([['Area',a.area],['Message',a.precautions?.join(' ')]]))).join(''));
     }
     if (page === 33) {
       const {facilities} = await request('/admin/facilities');
-      replace('Facilities registry',card('Add a clinic','<form id="facility-form">'+field('name','Clinic name','text',true)+field('address','Address','text',true)+field('phone','Phone')+
+      hydrateStitch('Facilities registry',card('Add a clinic','<form id="facility-form">'+field('name','Clinic name','text',true)+field('address','Address','text',true)+field('phone','Phone')+
         field('lat','Latitude','text',true)+field('lng','Longitude','text',true)+'<label>Type <select name="type"><option>government</option><option>private</option></select></label> <button class="underline">Save clinic</button></form>')+
         facilities.map(f=>card(f.name,summary([['Address',f.address],['Type',f.type],['Phone',f.phone]]))).join(''));
       submitForm('facility-form',async body=>{await request('/admin/facilities',{method:'POST',body});route(33);});
     }
     if (page === 34) {
       const {users} = await request('/admin/users');
-      replace('User management',card('Search accounts','<label>Name or mobile <input type="search" class="block w-full p-3 bg-surface-container-low" id="user-search"></label>')+'<div id="user-results"></div>');
+      hydrateStitch('User management',card('Search accounts','<label>Name or mobile <input type="search" class="block w-full p-3 bg-surface-container-low" id="user-search"></label>')+'<div id="user-results"></div>');
       const render = (filter) => {
         const matches = users.filter(u => [u.name,u.phone,u.role].join(' ').toLowerCase().includes(filter.toLowerCase()));
         $('#user-results').innerHTML = matches.map((u,i)=>card(u.name,summary([['Phone',u.phone],['Role',u.role]])+button(u.disabled?'Reactivate':'Disable','user-'+i))).join('') ||
@@ -623,8 +641,8 @@
       const security = page === 35;
       const data = await request(security?'/admin/security-events':'/admin/audit-log');
       const events = security?data.securityEvents:data.auditLog;
-      replace(security?'Security events':'Audit and exports',(security?'':card('Download CSV',button('Reports CSV','reports')+' '+button('Bharat Pashudhan CSV','bharat_pashudhan')+' '+button('NADRES CSV','nadres'))) +
-        (events.map(e=>card(label(e.action||e.event||e.type),summary([['Actor',e.actor||e.actorRole],['Time',day(e.at||e.timestamp||e.createdAt)]]))).join('') || card('Events','<p>No events recorded.</p>')));
+      hydrateStitch(security?'Security events':'Audit and exports',(security?'':card('Download CSV',button('Reports CSV','reports')+' '+button('Bharat Pashudhan CSV','bharat_pashudhan')+' '+button('NADRES CSV','nadres'))) +
+        (events.map(e=>card(label(e.action||e.event||e.type),summary([['Actor',e.actor||e.actorRole],['Time',day(e.at||e.timestamp||e.createdAt)]]))).join('') || card('Events','<p>No events recorded.</p>')), { preserveStatic: !security });
       for (const type of ['reports','bharat_pashudhan','nadres']) action(type,async()=>{
         const response = await request('/admin/export?type='+type);
         const url = URL.createObjectURL(await response.blob());
