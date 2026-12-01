@@ -12,6 +12,14 @@ function mountPhotoReview(panel, photoData) {
   action.textContent = 'Review this photo for care suggestions';
   const feedback = document.createElement('p');
   feedback.setAttribute('role', 'status');
+  action.disabled = true;
+  api('/health').then(({ photoReviewAvailable }) => {
+    if (action.parentNode !== panel) return;
+    if (photoReviewAvailable) action.disabled = false;
+    else panel.replaceChildren('You can attach the photo for the veterinarian.');
+  }).catch(() => {
+    if (action.parentNode === panel) panel.replaceChildren('You can attach the photo for the veterinarian.');
+  });
   action.onclick = async () => {
     action.disabled = true;
     feedback.textContent = 'Reviewing photo…';

@@ -49,6 +49,32 @@ before rerunning the admin command so only one process writes to the JSON store.
 The `app-data` volume keeps accounts, sessions, reports, and uploads across
 container recreations. Keep this volume when running `docker compose down`.
 
+For a single-host pilot, keep the app on this volume and expose it only
+through the private HTTPS setup below. With the app stopped, archive the
+entire volume and copy the archive to a separate, access-controlled disk.
+
+```bash
+umask 077
+backup="pashu-data-$(date +%Y%m%d-%H%M%S).tar.gz"
+docker compose stop app
+docker compose run --rm --no-deps -T app tar -C /app/data -czf - . > "$backup"
+docker compose up -d
+tar -tzf "$backup"
+```
+
+To rehearse recovery, use a new Compose project name so the restore creates a
+separate volume. Restore only from an archive you created and trust.
+
+```bash
+docker compose -p pashu-restore-check run --rm --no-deps -T app tar -C /app/data -xzf - < "$backup"
+PASHU_HOST_PORT=8081 docker compose -p pashu-restore-check up -d
+```
+
+At port 8081, log in with an existing account, open a saved report and its
+photo, and verify the photo needs an authorized session. Shut down the restore
+project when done. Store the backup and restore volume as privately as the
+original database.
+
 ## Cloud hosting
 
 The Docker image serves the website and API on the same URL. For a disposable
@@ -215,6 +241,8 @@ Photo review uses a fixed set of visible observations and medicine-free
 instructions. Reports can still include photos if model review is unavailable.
 A veterinarian remains responsible for diagnosis and treatment. Start with
 vet-labeled evaluation photos from separate farms before considering training.
+Live mode keeps photo suggestions disabled by default. Set
+`ENABLE_LIVE_PHOTO_REVIEW=true` only after veterinary review and field validation.
 
 For clinic search, save the veterinarian's clinic pin and the farmer's farm
 pin, or use current GPS. The directory sorts by straight-line distance.

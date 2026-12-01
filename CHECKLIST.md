@@ -9,14 +9,18 @@
 - [x] Open the admin queue, submit a verification decision, add a clinic, and download a reports CSV.
 - [x] Verify nearby-vet sorting. Matching farm and clinic pins return 0 km. A missing pin returns an unavailable distance. A partial pair is rejected.
 - [x] Verify that the photo-review adapter accepts validated images and fixed observation codes. Unexpected provider output and provider failures return a safe fallback.
-- [x] Run the automated suite. 127 tests passed.
+- [x] Run the automated suite. 129 tests passed.
 - [x] Build and run the Docker image. Verify that its health endpoint and Stitch verification page respond.
 - [x] Run Gemma 3 through the app with an animal-only sample. The response stayed within the fixed, medicine-free text. The model flagged possible swelling on the sample, so this confirms integration only.
 
+- [x] Simulate GPS and a network reply lost after the report was saved. The outbox synced the report once and cleared its pending entry.
+- [x] Archive a stopped Compose volume and restore into a separate project. The test account, session, report, and protected photo survived.
+- [x] Keep live photo suggestions off by default while normal photo attachments remain available.
+
 ## Release checks
 
-- [ ] Compare each rendered page to its Stitch reference at phone and desktop sizes. Some screens use simpler live-data panels inside the Stitch layout.
-- [ ] Run the offline sync, device camera, and GPS flows on a physical phone.
-- [ ] Have veterinarians review photo guidance and evaluate it on consented, labeled cases before making it available to farmers.
-- [ ] Select hosting with durable storage for accounts, sessions, and protected uploads. Verify backup and restore before using real records.
+- [ ] Compare all 35 supplied Stitch references against the corresponding rendered screens at phone and desktop sizes. Review the independently built screen 30 at both sizes. Local browser access was unavailable for this pass.
+- [ ] On a physical phone over HTTPS, sign in with a test account, take and preview a photo, and try GPS with both permission outcomes. Load the wizard once online, go offline, save a report, reload the outbox, reconnect, and confirm the submitted report appears once.
+- [ ] Have a veterinarian review the photo guidance and compare model outputs against consented, labeled cases, including healthy animals and unclear images. Document approval before enabling live suggestions.
+- [ ] Launch the single-host Docker pilot on the selected host with a durable volume, a private HTTPS endpoint, and backups on separate storage. Repeat the verified restore procedure on that host before accepting real records.
 - [ ] Configure and test real SMS if the production sign-in will use it. The local preview displays its OTP on-screen.

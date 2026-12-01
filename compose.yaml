@@ -9,6 +9,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OLLAMA_VISION_URL: ${OLLAMA_VISION_URL:-}
       OLLAMA_VISION_MODEL: ${OLLAMA_VISION_MODEL:-gemma3:4b}
+      ENABLE_LIVE_PHOTO_REVIEW: ${ENABLE_LIVE_PHOTO_REVIEW:-false}
     volumes:
       - app-data:/app/data
 

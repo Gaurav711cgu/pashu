@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { it } = require('node:test');
 const {
   startIsolatedServer, httpJson, httpRaw, adminLogin, registerAndLoginFarmer,
-  registerAndLoginVet, generateTotp, getVetIdForUser,
+  registerAndLoginVet, generateTotp, getVetIdForUser, createSyntheticPngBase64,
 } = require('./_helpers');
 
 it('The public app shell and manifest are served while API data is marked no-store', async (t) => {
@@ -199,4 +199,58 @@ it('serves all 36 Stitch screens and their local script and stylesheet reference
     for (const match of response.text.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)) assets.add(match[1]);
   }
   for (const asset of assets) assert.equal((await httpRaw(server.baseUrl, asset)).status, 200, asset);
+});
+
+it('keeps live photo suggestions disabled by default, while ordinary attachment remains available', async (t) => {
+  const server = await startIsolatedServer({
+    env: { OLLAMA_VISION_URL: 'http://127.0.0.1:1', ENABLE_LIVE_PHOTO_REVIEW: 'false' },
+  });
+  t.after(() => server.stop());
+  const { token } = await registerAndLoginFarmer(server.baseUrl, { phone: '9861230027' });
+  const health = await httpJson(server.baseUrl, '/api/health');
+  assert.equal(health.body.photoReviewAvailable, false);
+  const photoData = createSyntheticPngBase64();
+  const { status } = await httpJson(server.baseUrl, '/api/ai/analyze-image', {
+    method: 'POST', token, body: { photoData, shareForVision: true },
+  });
+  assert.equal(status, 503);
+  const report = await httpJson(server.baseUrl, '/api/reports', {
+    method: 'POST', token, body: { animalType: 'cow', symptoms: ['fever'], duration: 'today', photoData },
+  });
+  assert.equal(report.status, 201);
+});
+
+it('restores a cold data-directory backup with accounts, sessions, reports, and protected photos', async (t) => {
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
+  const { createApp } = require('../../server');
+  const original = await startIsolatedServer();
+  t.after(() => original.stop());
+  const farmer = await registerAndLoginFarmer(original.baseUrl, { phone: '9861230028' });
+  const photoData = createSyntheticPngBase64();
+  const result = await httpJson(original.baseUrl, '/api/reports', {
+    method: 'POST', token: farmer.token, body: { animalType: 'cow', symptoms: ['fever'], duration: 'today', photoData },
+  });
+  assert.equal(result.status, 201);
+  const { id, photoUrl } = result.body.report;
+  assert.match(photoUrl, /^\/uploads\//);
+  await original.stop({ removeDir: false });
+  const restoredData = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'pashu-restore-'));
+  let restored;
+  t.after(async () => {
+    if (restored) await restored.stop();
+    await fs.rm(restoredData, { recursive: true, force: true });
+  });
+  await fs.cp(original.tmpDir, restoredData, { recursive: true });
+  restored = createApp({
+    mode: 'live', dataDir: restoredData, dbFile: path.join(restoredData, 'db.json'), uploadsDir: path.join(restoredData, 'uploads'),
+  });
+  const { port } = await restored.start(0, '127.0.0.1');
+  const baseUrl = 'http://127.0.0.1:' + port;
+  assert.equal((await httpJson(baseUrl, '/api/me', { token: farmer.token })).body.user.id, farmer.user.id);
+  assert.equal((await httpJson(baseUrl, '/api/reports/' + id, { token: farmer.token })).status, 200);
+  assert.equal((await httpRaw(baseUrl, photoUrl)).status, 401);
+  const photo = await httpRaw(baseUrl, photoUrl, { token: farmer.token });
+  assert.equal(photo.status, 200);
+  assert.deepEqual(photo.buffer, Buffer.from(photoData.split(',')[1], 'base64'));
 });

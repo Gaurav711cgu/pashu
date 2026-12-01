@@ -188,7 +188,16 @@
       const district=$('#districtSelect'); const input=document.createElement('input');input.id=district.id;input.className=district.className;district.replaceWith(input);
       for(const [id,key] of [['villageInput','village'],['districtSelect','district'],['stateInput','state'],['panchayatInput','panchayat'],['landmarkInput','landmark']]) document.getElementById(id).value=draft[key] || '';
       $('#coordsDisplay').textContent=Number.isFinite(draft.lat)?draft.lat.toFixed(4)+', '+draft.lng.toFixed(4):'No coordinates selected';
-      act($('#gpsBtn'),()=>new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(({coords})=>{update({lat:coords.latitude,lng:coords.longitude});$('#coordsDisplay').textContent=coords.latitude.toFixed(4)+', '+coords.longitude.toFixed(4);resolve();},()=>reject(new Error('Location unavailable. Enter the village and district.')),{enableHighAccuracy:true,timeout:12000})));
+      act($('#gpsBtn'), () => new Promise((resolve, reject) => {
+        const unavailable = () => reject(new Error('GPS is unavailable. Enter the village and district instead.'));
+        if (!navigator.geolocation) return unavailable();
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+          update({ lat: coords.latitude, lng: coords.longitude });
+          $('#coordsDisplay').textContent = coords.latitude.toFixed(4) + ', ' +
+            coords.longitude.toFixed(4) + ' (±' + Math.round(coords.accuracy) + ' m)';
+          resolve();
+        }, unavailable, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+      }));
       act($('#continueBtn'),()=>{update({village:value('villageInput'),district:value('districtSelect'),state:value('stateInput'),panchayat:value('panchayatInput'),landmark:value('landmarkInput')});route(11);});
     }
     if(page===11){
@@ -228,9 +237,17 @@
       replace(pending.length?'Saved on this phone':'Outbox',card('Awaiting sync',E(pending.length)+' reports. '+button('Sync now','sync'))+jump('My cases',14)+jump('Home',5));action('sync',sync);
     }
     if(page===14){
-      const {reports}=await api('/reports');const pending=read(outbox(),[],localStorage);
+      const {reports, offline}=await api('/reports').catch((error) => {
+        if (!(error instanceof TypeError)) throw error;
+        return {reports:[], offline:true};
+      });
+      const pending=read(outbox(),[],localStorage);
       replace('My cases',card('Case status',button('All','all')+' '+button('Active','active')+' '+button('Resolved','resolved')+' '+jump('Outbox ('+pending.length+')',13))+'<div id="report-list"></div>'+button('Report sick animal','new'));
-      const render=key=>$('#report-list').innerHTML=listCases(reports.filter(r=>key==='all'||(r.status==='resolved')===(key==='resolved')),15);
+      const render = key => {
+        const list = $('#report-list');
+        if (offline) list.textContent = 'Reconnect to view submitted cases. Unsent reports are in the outbox.';
+        else list.innerHTML = listCases(reports.filter(r=>key==='all'||(r.status==='resolved')===(key==='resolved')),15);
+      };
       for(const key of ['all','active','resolved'])action(key,()=>render(key));render('all');action('new',()=>newReport());
     }
     if(page===16){

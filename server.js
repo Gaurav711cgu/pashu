@@ -561,6 +561,8 @@ function createApp(options = {}) {
   const port = options.port ?? (process.env.PORT ? Number(process.env.PORT) : 8080);
   const host = options.host ?? (process.env.HOST || '0.0.0.0');
   const mode = resolveMode(options.mode);
+  const photoReviewAvailable = Boolean(process.env.OLLAMA_VISION_URL) &&
+    (mode === 'demo' || process.env.ENABLE_LIVE_PHOTO_REVIEW === 'true');
   const allowDemoOtp = mode === 'demo' && options.allowDemoOtp !== false;
   const sessionTtlMs = Number(process.env.SESSION_TTL_MS);
   const userSessionTtlMs = Number.isSafeInteger(sessionTtlMs) && sessionTtlMs > 0
@@ -977,6 +979,7 @@ function createApp(options = {}) {
         liveApis: ['open-meteo', 'nominatim', 'overpass'],
         smsConfigured,
         demoOtpAvailable: allowDemoOtp,
+        photoReviewAvailable,
         smsProvider: smsConfigured ? (process.env.SMS_PROVIDER || '').toLowerCase() : null,
         version: '1.0.0',
       });
@@ -1657,6 +1660,11 @@ function createApp(options = {}) {
           body = await readBody(req);
         }
         if (pathname === '/api/ai/analyze-image' && body?.shareForVision === true) {
+          if (!photoReviewAvailable) {
+            return sendJSON(req, res, 503, {
+              error: 'Photo review is unavailable. You can still attach the photo for the veterinarian.',
+            });
+          }
           const limit = limiter.checkRateLimit('animal_photo_review', auth.userId || auth.subjectKey, 10, 60 * 60 * 1000);
           if (!limit.allowed) return sendJSON(req, res, 429, { error: 'Photo review limit reached. Try again later or send the photo to a veterinarian.' });
         }

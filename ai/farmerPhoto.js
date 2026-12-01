@@ -1,6 +1,6 @@
 'use strict';
 
-// Only these reviewed application strings can reach the farmer. Never display provider prose.
+// Only these allowlisted application strings can reach the farmer. Never display provider prose.
 const observations = Object.freeze({
   unclear: ['The photo is unclear.', 'If it is safe, take a well-lit photo from another angle.'],
   no_animal: ['An animal could not be identified.', 'Choose a clear photo of the animal.'],
