@@ -693,7 +693,9 @@ function createApp(options = {}) {
   const port = options.port ?? (process.env.PORT ? Number(process.env.PORT) : 8080);
   const host = options.host ?? (process.env.HOST || '0.0.0.0');
   const mode = resolveMode(options.mode);
-  const photoReviewAvailable = Boolean(process.env.OLLAMA_VISION_URL) &&
+  const photoReviewAvailable =
+    (Boolean(process.env.OLLAMA_VISION_URL) ||
+      (process.env.PHOTO_REVIEW_PROVIDER === 'convnext' && Boolean(process.env.PHOTO_CLASSIFIER_URL))) &&
     (mode === 'demo' || process.env.ENABLE_LIVE_PHOTO_REVIEW === 'true');
   const allowDemoOtp = mode === 'demo' && options.allowDemoOtp !== false;
   const resolveUserSessionTtl = () => options.sessionTtlMs ?? getSessionTtlUserMs();
